@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Item Master — partnerHub</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="pageLoader"><div class="text-center"><div class="loader-logo">partner<span>Hub</span></div><div class="loader-bar"><div class="loader-bar-fill"></div></div></div></div>
+
+<div id="appWrapper">
+  <!-- Sidebar -->
+  <nav id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-boxes"></i></div>
+      <span class="brand-text">partner<span>Hub</span></span>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="index.html" class="ph-nav-link"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+      <div class="nav-section-label">Catalogue</div>
+      <a href="item-master.html" class="ph-nav-link active"><i class="bi bi-tag"></i><span>Item Master</span></a>
+      <a href="stock-view.html" class="ph-nav-link"><i class="bi bi-grid-3x3-gap"></i><span>Stock View</span></a>
+      <div class="nav-section-label">Operations</div>
+      <a href="orders.html" class="ph-nav-link"><i class="bi bi-receipt"></i><span>Orders</span></a>
+      <a href="address-master.html" class="ph-nav-link"><i class="bi bi-geo-alt"></i><span>Address Master</span></a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="avatar-sm">WM</div>
+      <div class="avatar-info"><div class="avatar-name">Warehouse Mgr</div><div class="avatar-role">Admin</div></div>
+    </div>
+  </nav>
+
+  <div id="mainContent">
+    <header id="topBar">
+      <button id="sidebarToggle"><i class="bi bi-list"></i></button>
+      <span class="topbar-page-title">Item Master</span>
+      <div class="global-search-wrap">
+        <i class="bi bi-search"></i>
+        <input type="text" id="globalSearch" placeholder="Search items, orders… (Ctrl+K)">
+        <span class="search-shortcut">⌘K</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="topbar-btn" title="Notifications" data-bs-toggle="tooltip"><i class="bi bi-bell"></i></button>
+        <button class="topbar-btn" title="Settings" data-bs-toggle="tooltip"><i class="bi bi-gear"></i></button>
+      </div>
+    </header>
+
+    <main class="ph-page-content">
+      <!-- Page Header -->
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Item Master</h1>
+          <p class="page-subtitle">Manage your complete warehouse item catalogue</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn-ph-outline" onclick="openBulkUpload()" title="Upload multiple items via Excel file" data-bs-toggle="tooltip">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Bulk Upload
+          </button>
+          <button class="btn-ph-primary" onclick="openItemModal()" title="Create a new item in the catalogue" data-bs-toggle="tooltip">
+            <i class="bi bi-plus-lg"></i> Add Item
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-search-wrap" style="flex:2;min-width:220px">
+          <i class="bi bi-search"></i>
+          <input type="text" class="filter-input" id="itemSearch" placeholder="Search by name, SKU, barcode…" title="Search items by name, SKU or barcode" data-bs-toggle="tooltip">
+        </div>
+        <select class="filter-select" id="filterCategory" title="Filter by category" data-bs-toggle="tooltip">
+          <option value="">All Categories</option>
+        </select>
+        <select class="filter-select" id="filterStore" title="Filter by store" data-bs-toggle="tooltip">
+          <option value="">All Stores</option>
+        </select>
+        <select class="filter-select" id="filterType" title="Filter by product type" data-bs-toggle="tooltip">
+          <option value="">All Types</option>
+        </select>
+        <select class="filter-select" id="filterPacking" title="Filter by special packing" data-bs-toggle="tooltip">
+          <option value="">All Packing</option>
+          <option value="Yes">Special Packing</option>
+          <option value="No">Standard</option>
+        </select>
+        <button class="btn-icon" title="Clear all filters" data-bs-toggle="tooltip" onclick="clearFilters()"><i class="bi bi-x-lg"></i></button>
+        <div class="ms-auto d-flex gap-2">
+          <button class="btn-icon" id="btnGridView" title="Grid view" data-bs-toggle="tooltip"><i class="bi bi-grid-3x3-gap"></i></button>
+          <button class="btn-icon active" id="btnTableView" title="Table view" data-bs-toggle="tooltip"><i class="bi bi-table"></i></button>
+        </div>
+      </div>
+
+      <!-- Results Info -->
+      <div class="d-flex align-items-center justify-content-between mb-3 px-1">
+        <span class="text-muted fs-13" id="resultCount">Showing all items</span>
+        <span class="text-muted fs-13">Sort by:
+          <select class="filter-select d-inline-block ms-1" id="sortBy" style="padding:4px 24px 4px 8px;font-size:12px" title="Sort items" data-bs-toggle="tooltip">
+            <option value="name">Name A–Z</option>
+            <option value="sku">SKU</option>
+            <option value="stock">Stock</option>
+            <option value="category">Category</option>
+          </select>
+        </span>
+      </div>
+
+      <!-- Table View -->
+      <div id="tableView">
+        <div class="ph-card">
+          <div style="overflow-x:auto">
+            <table class="ph-table">
+              <thead>
+                <tr>
+                  <th style="width:44px"></th>
+                  <th>SKU</th>
+                  <th>Item Name</th>
+                  <th>Category</th>
+                  <th>Type</th>
+                  <th>Store</th>
+                  <th>Stock</th>
+                  <th>UOM</th>
+                  <th style="width:120px">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="itemTableBody"></tbody>
+            </table>
+          </div>
+          <div class="ph-pagination">
+            <span class="ph-pagination-info" id="tablePageInfo"></span>
+            <div class="ph-pager" id="tablePager"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid View -->
+      <div id="gridView" class="d-none">
+        <div class="item-grid" id="itemGridBody"></div>
+        <div class="ph-pagination mt-3">
+          <span class="ph-pagination-info" id="gridPageInfo"></span>
+          <div class="ph-pager" id="gridPager"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     Item Create / Edit Modal
+══════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="itemModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="itemModalTitle">Add New Item</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" title="Close without saving" data-bs-toggle="tooltip"></button>
+      </div>
+      <div class="modal-body p-0">
+        <!-- Nav Tabs -->
+        <ul class="nav nav-tabs px-4 pt-2" style="border-bottom:1px solid var(--ph-border)">
+          <li class="nav-item"><a class="nav-link active" href="#" data-tab="basic" title="Basic identification fields" data-bs-toggle="tooltip">Basic Info</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" data-tab="details" title="Product classification details" data-bs-toggle="tooltip">Details & Class</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" data-tab="dimensions" title="Physical dimensions and codes" data-bs-toggle="tooltip">Dimensions</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" data-tab="images" title="Upload product images" data-bs-toggle="tooltip">Images</a></li>
+        </ul>
+        <div class="p-4">
+          <!-- Tab: Basic -->
+          <div class="tab-pane" id="tab-basic">
+            <div class="form-section-title">Identification</div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label">SKU <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="f_sku" placeholder="e.g. APR-WHT-L-001" title="Unique stock keeping unit identifier" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Display Item Number</label>
+                <input type="text" class="form-control" id="f_displayNo" placeholder="e.g. D-10001" title="Display reference number shown on labels" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Barcode</label>
+                <input type="text" class="form-control" id="f_barcode" placeholder="EAN-13 barcode" title="Scan or enter the product barcode" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Short Description <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="f_shortDesc" placeholder="Brief product name" title="Short product description shown in listings" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">SAP Code</label>
+                <input type="text" class="form-control" id="f_sapCode" placeholder="SAP material code" title="SAP ERP material code for integration" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Long Description</label>
+                <textarea class="form-control" id="f_longDesc" rows="3" placeholder="Full product description, features, usage notes…" title="Detailed product description for the item page" data-bs-toggle="tooltip"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: Details -->
+          <div class="tab-pane d-none" id="tab-details">
+            <div class="form-section-title">Classification</div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label">Product Type <span class="text-danger">*</span></label>
+                <div title="Select the product type classification" data-bs-toggle="tooltip">
+                  <div id="productTypeOptions" class="d-flex flex-wrap gap-2 mt-1"></div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Special Packing</label>
+                <div title="Indicates if item requires special packaging" data-bs-toggle="tooltip">
+                  <div class="d-flex gap-3 mt-1">
+                    <label class="d-flex align-items-center gap-2 cursor-pointer">
+                      <input type="radio" name="specialPacking" value="Yes" class="form-check-input m-0"> <span class="fs-13">Yes</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2 cursor-pointer">
+                      <input type="radio" name="specialPacking" value="No" class="form-check-input m-0" checked> <span class="fs-13">No</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Store Code</label>
+                <select class="form-select" id="f_storeCode" title="Assign this item to a store" data-bs-toggle="tooltip">
+                  <option value="">— Select Store —</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Category</label>
+                <select class="form-select" id="f_category" title="Primary product category" data-bs-toggle="tooltip">
+                  <option value="">— Select Category —</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Sub Category</label>
+                <input type="text" class="form-control" id="f_subCategory" placeholder="e.g. Polo Shirts" title="Sub-category for finer classification" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Unit of Measure</label>
+                <select class="form-select" id="f_uom" title="Unit in which item is counted/ordered" data-bs-toggle="tooltip">
+                  <option value="">— Select UOM —</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">HS Code</label>
+                <input type="text" class="form-control" id="f_hsCode" placeholder="e.g. 61051000" title="Harmonised System tariff code for customs" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Style</label>
+                <input type="text" class="form-control" id="f_style" placeholder="e.g. Polo, Lace-Up…" title="Style or design variant name" data-bs-toggle="tooltip">
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: Dimensions -->
+          <div class="tab-pane d-none" id="tab-dimensions">
+            <div class="form-section-title">Physical Dimensions</div>
+            <div class="row g-3">
+              <div class="col-md-3">
+                <label class="form-label">Weight (kg)</label>
+                <input type="number" class="form-control" id="f_weight" placeholder="0.00" step="0.01" title="Item weight in kilograms" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Length (cm)</label>
+                <input type="number" class="form-control" id="f_length" placeholder="0" title="Item length in centimetres" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Width (cm)</label>
+                <input type="number" class="form-control" id="f_width" placeholder="0" title="Item width in centimetres" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Height (cm)</label>
+                <input type="number" class="form-control" id="f_height" placeholder="0" title="Item height in centimetres" data-bs-toggle="tooltip">
+              </div>
+            </div>
+            <div class="form-section-title mt-4">Variant Codes</div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label">Color Code</label>
+                <input type="text" class="form-control" id="f_colorCode" placeholder="e.g. WHT, BLK, NVY" title="Colour code for this variant" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Size Code</label>
+                <input type="text" class="form-control" id="f_sizeCode" placeholder="e.g. M, L, 42, UNI" title="Size code for this variant" data-bs-toggle="tooltip">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Size Description</label>
+                <input type="text" class="form-control" id="f_sizeDesc" placeholder="e.g. Large (Chest 42″)" title="Full human-readable size description" data-bs-toggle="tooltip">
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: Images -->
+          <div class="tab-pane d-none" id="tab-images">
+            <div class="form-section-title">Product Images</div>
+            <p class="text-muted fs-13 mb-3" title="Upload up to 8 images. First image is the primary display image." data-bs-toggle="tooltip">Upload up to 8 images. First image is used as the primary display image.</p>
+            <div class="img-upload-zone" id="imgDropZone" title="Click or drag images here to upload" data-bs-toggle="tooltip">
+              <i class="bi bi-cloud-arrow-up"></i>
+              <div class="fw-600 mb-1">Drop images here or click to browse</div>
+              <div class="text-muted fs-12">PNG, JPG, WEBP — max 5MB each</div>
+              <input type="file" id="imgFileInput" accept="image/*" multiple style="display:none">
+            </div>
+            <div class="img-preview-grid mt-3" id="imgPreviewGrid"></div>
+            <p class="text-muted fs-12 mt-2" id="imgCount">0 image(s) selected</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ph-outline" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn-ph-outline" onclick="prevTab()" id="btnPrevTab" style="display:none"><i class="bi bi-arrow-left me-1"></i>Previous</button>
+        <button class="btn-ph-accent" onclick="nextTab()" id="btnNextTab">Next <i class="bi bi-arrow-right ms-1"></i></button>
+        <button class="btn-ph-primary" onclick="saveItem()" id="btnSaveItem" style="display:none"><i class="bi bi-check-lg me-1"></i>Save Item</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Upload Modal -->
+<div class="modal fade" id="bulkUploadModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Bulk Item Upload</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="img-upload-zone mb-3" id="excelDropZone" title="Drag your Excel file here or click to browse" data-bs-toggle="tooltip">
+          <i class="bi bi-file-earmark-spreadsheet" style="color:var(--ph-success)"></i>
+          <div class="fw-600 mb-1">Drop Excel file here</div>
+          <div class="text-muted fs-12">.xlsx or .xls — max 10MB</div>
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none">
+        </div>
+        <div class="alert alert-info d-flex gap-2 p-3 rounded-3 mb-0" style="background:rgba(14,165,233,.07);border-color:rgba(14,165,233,.2);font-size:13px">
+          <i class="bi bi-info-circle-fill mt-1" style="color:var(--ph-accent);flex-shrink:0"></i>
+          <div>Use the standard template with columns: SKU, Display No, Short Desc, Long Desc, Product Type, Category, Sub Category, UOM, Store Code, Barcode, SAP Code.
+            <a href="#" class="d-block mt-1 fw-600" style="color:var(--ph-accent)" onclick="downloadTemplate()">Download Template →</a>
+          </div>
+        </div>
+        <div id="bulkProgress" class="mt-3" style="display:none">
+          <div class="d-flex justify-content-between fs-13 mb-1">
+            <span>Processing…</span><span id="bulkProgressPct">0%</span>
+          </div>
+          <div class="progress" style="height:6px;border-radius:10px">
+            <div class="progress-bar" id="bulkProgressBar" style="background:var(--ph-accent);transition:width .3s"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ph-outline" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn-ph-primary" onclick="processBulkUpload()"><i class="bi bi-upload me-1"></i>Upload Items</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Image Upload Modal -->
+<div class="modal fade" id="quickImgModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Quick Image Upload</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted fs-13 mb-3">Upload images for: <strong id="quickImgItemName"></strong></p>
+        <div class="img-upload-zone" id="quickImgZone">
+          <i class="bi bi-images"></i>
+          <div class="fw-600 mb-1">Click or drag images here</div>
+          <input type="file" id="quickImgInput" accept="image/*" multiple style="display:none">
+        </div>
+        <div class="img-preview-grid mt-3" id="quickImgPreview"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ph-outline" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn-ph-primary" onclick="saveQuickImages()"><i class="bi bi-check-lg me-1"></i>Save Images</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+// ── State ──────────────────────────────────────────────────────
+let filteredItems = [...PH.items];
+let currentPage = 1;
+const PAGE_SIZE = 8;
+let viewMode = 'table';
+let editingId = null;
+let currentTabIdx = 0;
+const TABS = ['basic','details','dimensions','images'];
+let quickImgItemId = null;
+let pendingImages = [];
+
+// ── Init ───────────────────────────────────────────────────────
+$(function () {
+  // Populate filter dropdowns
+  PH.categories.forEach(c => {
+    $('#filterCategory').append(`<option value="${c}">${c}</option>`);
+    $('#f_category').append(`<option value="${c}">${c}</option>`);
+  });
+  PH.stores.forEach(s => {
+    $('#filterStore').append(`<option value="${s.code}">${s.name}</option>`);
+    $('#f_storeCode').append(`<option value="${s.code}">${s.code} — ${s.name}</option>`);
+  });
+  PH.productTypes.forEach(t => {
+    $('#filterType').append(`<option value="${t}">${t}</option>`);
+    $('#productTypeOptions').append(`
+      <label class="d-flex align-items-center gap-2 cursor-pointer px-3 py-2 rounded-3 border" style="font-size:13px;transition:all .2s" onmouseover="$(this).css('border-color','var(--ph-accent)')" onmouseout="$(this).css('border-color','')">
+        <input type="radio" name="productType" value="${t}" class="form-check-input m-0"> ${t}
+      </label>`);
+  });
+  PH.uoms.forEach(u => $('#f_uom').append(`<option value="${u}">${u}</option>`));
+
+  // View toggle
+  $('#btnGridView').on('click', function () {
+    viewMode = 'grid';
+    $(this).addClass('active'); $('#btnTableView').removeClass('active');
+    $('#tableView').addClass('d-none'); $('#gridView').removeClass('d-none');
+    renderItems();
+  });
+  $('#btnTableView').on('click', function () {
+    viewMode = 'table';
+    $(this).addClass('active'); $('#btnGridView').removeClass('active');
+    $('#gridView').addClass('d-none'); $('#tableView').removeClass('d-none');
+    renderItems();
+  });
+
+  // Filters
+  const doFilter = phDebounce(applyFilters, 250);
+  $('#itemSearch,#filterCategory,#filterStore,#filterType,#filterPacking,#sortBy').on('input change', doFilter);
+
+  // Image upload
+  $('#imgDropZone').on('click', () => $('#imgFileInput').click());
+  $('#imgFileInput').on('change', function () { handleImageFiles(this.files, '#imgPreviewGrid', '#imgCount'); });
+  setupDragDrop('#imgDropZone', '#imgFileInput');
+  $('#quickImgZone').on('click', () => $('#quickImgInput').click());
+  $('#quickImgInput').on('change', function () { handleImageFiles(this.files, '#quickImgPreview', null); });
+  $('#excelDropZone').on('click', () => $('#excelFileInput').click());
+
+  renderItems();
+});
+
+// ── Filtering & Rendering ──────────────────────────────────────
+function applyFilters() {
+  const q = $('#itemSearch').val().toLowerCase();
+  const cat = $('#filterCategory').val();
+  const store = $('#filterStore').val();
+  const type = $('#filterType').val();
+  const packing = $('#filterPacking').val();
+  const sort = $('#sortBy').val();
+
+  filteredItems = PH.items.filter(item => {
+    if (q && !item.sku.toLowerCase().includes(q) && !item.shortDesc.toLowerCase().includes(q) && !item.barcode.includes(q)) return false;
+    if (cat && item.category !== cat) return false;
+    if (store && item.storeCode !== store) return false;
+    if (type && item.productType !== type) return false;
+    if (packing && item.specialPacking !== packing) return false;
+    return true;
+  });
+
+  filteredItems.sort((a, b) => {
+    if (sort === 'sku') return a.sku.localeCompare(b.sku);
+    if (sort === 'stock') return b.stock - a.stock;
+    if (sort === 'category') return a.category.localeCompare(b.category);
+    return a.shortDesc.localeCompare(b.shortDesc);
+  });
+
+  currentPage = 1;
+  renderItems();
+}
+
+function clearFilters() {
+  $('#itemSearch,#filterCategory,#filterStore,#filterType,#filterPacking').val('');
+  applyFilters();
+  phToast('Filters cleared', 'info');
+}
+
+function renderItems() {
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = filteredItems.slice(start, start + PAGE_SIZE);
+  const total = filteredItems.length;
+
+  $('#resultCount').text(`Showing ${Math.min(start + 1, total)}–${Math.min(start + PAGE_SIZE, total)} of ${total} items`);
+
+  if (viewMode === 'table') {
+    renderTable(pageItems, total);
+  } else {
+    renderGrid(pageItems, total);
+  }
+  $(document).trigger('ph:refresh-tooltips');
+}
+
+function renderTable(items, total) {
+  const $body = $('#itemTableBody').empty();
+  if (!items.length) {
+    $body.append(`<tr><td colspan="9"><div class="empty-state"><i class="bi bi-tag"></i><h6>No items found</h6><p>Try adjusting your filters</p></div></td></tr>`);
+  } else {
+    items.forEach((item, i) => {
+      const stockColor = item.stock < 30 ? 'var(--ph-danger)' : item.stock < 100 ? 'var(--ph-warning)' : 'var(--ph-success)';
+      $body.append(`
+        <tr style="animation-delay:${i*50}ms">
+          <td><img src="${item.images[0]}" class="tbl-thumb" alt="" onerror="this.src='https://placehold.co/44x44/E2E8F0/94A3B8?text=?'" title="Click to zoom image" data-bs-toggle="tooltip" style="cursor:pointer" onclick="zoomImage('${item.images[0]}')"></td>
+          <td><code style="font-size:11.5px;color:var(--ph-primary)">${item.sku}</code></td>
+          <td>
+            <div class="fw-600" style="font-size:13.5px">${item.shortDesc}</div>
+            <div class="fs-12 text-muted">${item.displayNo}</div>
+          </td>
+          <td><span class="badge-cat">${item.category}</span></td>
+          <td><span class="fs-12 text-muted">${item.productType}</span></td>
+          <td><span class="fs-12">${item.storeCode}</span></td>
+          <td><span class="fw-700" style="color:${stockColor}">${item.stock.toLocaleString()}</span></td>
+          <td><span class="fs-12">${item.uom}</span></td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn-icon" onclick="openItemModal('${item.id}')" title="Edit this item" data-bs-toggle="tooltip"><i class="bi bi-pencil"></i></button>
+              <button class="btn-icon" onclick="openQuickImg('${item.id}')" title="Quick image upload" data-bs-toggle="tooltip"><i class="bi bi-images"></i></button>
+              <button class="btn-icon" onclick="deleteItem('${item.id}')" title="Delete item" data-bs-toggle="tooltip" style="color:var(--ph-danger)"><i class="bi bi-trash3"></i></button>
+            </div>
+          </td>
+        </tr>`);
+    });
+  }
+  renderPager('#tablePageInfo','#tablePager', total);
+}
+
+function renderGrid(items, total) {
+  const $grid = $('#itemGridBody').empty();
+  if (!items.length) {
+    $grid.html(`<div style="grid-column:1/-1"><div class="empty-state"><i class="bi bi-grid-3x3-gap"></i><h6>No items found</h6><p>Try adjusting your filters</p></div></div>`);
+  } else {
+    items.forEach((item, i) => {
+      const stockCls = item.stock < 30 ? 'critical' : item.stock < 100 ? 'low' : '';
+      $grid.append(`
+        <div class="item-card" style="animation-delay:${i*60}ms">
+          <div class="item-card-img">
+            <img src="${item.images[0]}" alt="${item.shortDesc}" onerror="this.src='https://placehold.co/300x200/E2E8F0/94A3B8?text=${encodeURIComponent(item.shortDesc)}'">
+            <span class="stock-badge ${stockCls}">${item.stock} pcs</span>
+            <div class="item-card-overlay">
+              <button class="btn-ov btn-ov-view" onclick="openItemModal('${item.id}')"><i class="bi bi-pencil"></i> Edit</button>
+              <button class="btn-ov btn-ov-cart" onclick="openQuickImg('${item.id}')"><i class="bi bi-images"></i> Images</button>
+            </div>
+          </div>
+          <div class="item-card-body">
+            <div class="item-card-sku">${item.sku}</div>
+            <div class="item-card-name">${item.shortDesc}</div>
+            <div class="item-card-meta">
+              <span class="badge-cat item-card-cat">${item.category}</span>
+              <span class="item-stock-count">${item.stock.toLocaleString()} ${item.uom}</span>
+            </div>
+          </div>
+        </div>`);
+    });
+  }
+  renderPager('#gridPageInfo','#gridPager', total);
+}
+
+function renderPager(infoSel, pagerSel, total) {
+  const totalPages = Math.ceil(total / PAGE_SIZE);
+  $(infoSel).text(`Page ${currentPage} of ${totalPages || 1}`);
+  const $pg = $(pagerSel).empty();
+  if (totalPages <= 1) return;
+  $pg.append(`<button class="ph-page-btn" onclick="gotoPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}><i class="bi bi-chevron-left"></i></button>`);
+  for (let p = Math.max(1, currentPage - 2); p <= Math.min(totalPages, currentPage + 2); p++) {
+    $pg.append(`<button class="ph-page-btn ${p === currentPage ? 'active' : ''}" onclick="gotoPage(${p})">${p}</button>`);
+  }
+  $pg.append(`<button class="ph-page-btn" onclick="gotoPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}><i class="bi bi-chevron-right"></i></button>`);
+}
+
+function gotoPage(p) {
+  const max = Math.ceil(filteredItems.length / PAGE_SIZE);
+  if (p < 1 || p > max) return;
+  currentPage = p;
+  renderItems();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── Item Modal ─────────────────────────────────────────────────
+function openItemModal(id) {
+  editingId = id || null;
+  currentTabIdx = 0;
+  pendingImages = [];
+  $('#imgPreviewGrid').empty(); $('#imgCount').text('0 image(s) selected');
+  $('#itemModalTitle').text(id ? 'Edit Item' : 'Add New Item');
+
+  if (id) {
+    const item = PH.getItemById(id);
+    $('#f_sku').val(item.sku);
+    $('#f_displayNo').val(item.displayNo);
+    $('#f_barcode').val(item.barcode);
+    $('#f_shortDesc').val(item.shortDesc);
+    $('#f_sapCode').val(item.sapCode);
+    $('#f_longDesc').val(item.longDesc);
+    $(`input[name="productType"][value="${item.productType}"]`).prop('checked', true);
+    $(`input[name="specialPacking"][value="${item.specialPacking}"]`).prop('checked', true);
+    $('#f_storeCode').val(item.storeCode);
+    $('#f_category').val(item.category);
+    $('#f_subCategory').val(item.subCategory);
+    $('#f_uom').val(item.uom);
+    $('#f_hsCode').val(item.hsCode);
+    $('#f_style').val(item.style);
+    $('#f_weight').val(item.weight);
+    $('#f_length').val(item.length);
+    $('#f_width').val(item.width);
+    $('#f_height').val(item.height);
+    $('#f_colorCode').val(item.colorCode);
+    $('#f_sizeCode').val(item.sizeCode);
+    $('#f_sizeDesc').val(item.sizeDesc);
+    // show existing images
+    item.images.forEach(url => {
+      $('#imgPreviewGrid').append(`<div class="img-preview-item"><img src="${url}" alt=""></div>`);
+    });
+    $('#imgCount').text(`${item.images.length} image(s) saved`);
+    pendingImages = [...item.images];
+  } else {
+    $('#itemModal .form-control, #itemModal .form-select').val('');
+    $('input[name="specialPacking"][value="No"]').prop('checked', true);
+  }
+
+  switchTab(0);
+  new bootstrap.Modal($('#itemModal')[0]).show();
+}
+
+function switchTab(idx) {
+  currentTabIdx = idx;
+  TABS.forEach((t, i) => {
+    $(`#tab-${t}`).toggleClass('d-none', i !== idx);
+    $(`[data-tab="${t}"]`).toggleClass('active', i === idx);
+  });
+  $('#btnPrevTab').toggle(idx > 0);
+  $('#btnNextTab').toggle(idx < TABS.length - 1);
+  $('#btnSaveItem').toggle(idx === TABS.length - 1);
+}
+
+function nextTab() { if (currentTabIdx < TABS.length - 1) switchTab(currentTabIdx + 1); }
+function prevTab() { if (currentTabIdx > 0) switchTab(currentTabIdx - 1); }
+
+$('#itemModal').on('click', '[data-tab]', function (e) {
+  e.preventDefault();
+  switchTab(TABS.indexOf($(this).data('tab')));
+});
+
+function saveItem() {
+  const sku = $('#f_sku').val().trim();
+  const shortDesc = $('#f_shortDesc').val().trim();
+  if (!sku || !shortDesc) { phToast('SKU and Short Description are required', 'error'); switchTab(0); return; }
+
+  const itemData = {
+    sku, displayNo: $('#f_displayNo').val().trim(), shortDesc,
+    longDesc: $('#f_longDesc').val().trim(),
+    barcode: $('#f_barcode').val().trim(), sapCode: $('#f_sapCode').val().trim(),
+    productType: $('input[name="productType"]:checked').val() || '',
+    specialPacking: $('input[name="specialPacking"]:checked').val() || 'No',
+    storeCode: $('#f_storeCode').val(), category: $('#f_category').val(),
+    subCategory: $('#f_subCategory').val().trim(), uom: $('#f_uom').val(),
+    hsCode: $('#f_hsCode').val().trim(), style: $('#f_style').val().trim(),
+    weight: parseFloat($('#f_weight').val()) || 0,
+    length: parseFloat($('#f_length').val()) || 0,
+    width: parseFloat($('#f_width').val()) || 0,
+    height: parseFloat($('#f_height').val()) || 0,
+    colorCode: $('#f_colorCode').val().trim(), sizeCode: $('#f_sizeCode').val().trim(),
+    sizeDesc: $('#f_sizeDesc').val().trim(),
+    images: pendingImages.length ? pendingImages : ['https://picsum.photos/seed/default/400/400']
+  };
+
+  if (editingId) {
+    const idx = PH.items.findIndex(i => i.id === editingId);
+    PH.items[idx] = { ...PH.items[idx], ...itemData };
+    phToast(`✓ "${shortDesc}" updated successfully`, 'success');
+  } else {
+    const newId = 'ITM-' + String(PH.items.length + 1).padStart(3, '0');
+    PH.items.push({ id: newId, stock: 0, ...itemData });
+    phToast(`✓ "${shortDesc}" added to catalogue`, 'success');
+  }
+
+  bootstrap.Modal.getInstance($('#itemModal')[0]).hide();
+  applyFilters();
+}
+
+// ── Image Handling ─────────────────────────────────────────────
+function handleImageFiles(files, previewSel, countSel) {
+  Array.from(files).forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      pendingImages.push(e.target.result);
+      $(previewSel).append(`
+        <div class="img-preview-item">
+          <img src="${e.target.result}" alt="">
+          <button class="img-preview-remove" onclick="removePreviewImg(this, '${e.target.result.substring(0,20)}')" title="Remove image">×</button>
+        </div>`);
+      if (countSel) $(countSel).text(`${pendingImages.length} image(s) selected`);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function removePreviewImg(btn, _) {
+  $(btn).closest('.img-preview-item').remove();
+  pendingImages.splice($(btn).index(), 1);
+  $('#imgCount').text(`${$('#imgPreviewGrid .img-preview-item').length} image(s) selected`);
+}
+
+function setupDragDrop(zoneSel, inputSel) {
+  const $zone = $(zoneSel);
+  $zone.on('dragover', e => { e.preventDefault(); $zone.addClass('drag-over'); });
+  $zone.on('dragleave', () => $zone.removeClass('drag-over'));
+  $zone.on('drop', e => {
+    e.preventDefault(); $zone.removeClass('drag-over');
+    const files = e.originalEvent.dataTransfer.files;
+    $(inputSel)[0].files = files;
+    $(inputSel).trigger('change');
+  });
+}
+
+// ── Quick Image Upload ─────────────────────────────────────────
+function openQuickImg(id) {
+  quickImgItemId = id;
+  const item = PH.getItemById(id);
+  $('#quickImgItemName').text(item.shortDesc);
+  $('#quickImgPreview').empty();
+  pendingImages = [...item.images];
+  item.images.forEach(url => {
+    $('#quickImgPreview').append(`<div class="img-preview-item"><img src="${url}" alt="" onerror="this.src='https://placehold.co/76x76/E2E8F0/94A3B8?text=?'"></div>`);
+  });
+  new bootstrap.Modal($('#quickImgModal')[0]).show();
+}
+
+function saveQuickImages() {
+  const item = PH.getItemById(quickImgItemId);
+  if (item) {
+    item.images = pendingImages;
+    phToast('Images updated successfully', 'success');
+  }
+  bootstrap.Modal.getInstance($('#quickImgModal')[0]).hide();
+  applyFilters();
+}
+
+// ── Delete ─────────────────────────────────────────────────────
+async function deleteItem(id) {
+  const item = PH.getItemById(id);
+  const confirmed = await phConfirm(`Delete "${item.shortDesc}"? This cannot be undone.`, 'Delete Item');
+  if (!confirmed) return;
+  const idx = PH.items.findIndex(i => i.id === id);
+  PH.items.splice(idx, 1);
+  phToast(`"${item.shortDesc}" removed from catalogue`, 'info');
+  applyFilters();
+}
+
+// ── Bulk Upload ────────────────────────────────────────────────
+function openBulkUpload() { new bootstrap.Modal($('#bulkUploadModal')[0]).show(); }
+
+function processBulkUpload() {
+  $('#bulkProgress').show();
+  let pct = 0;
+  const timer = setInterval(() => {
+    pct += 20;
+    $('#bulkProgressBar').css('width', pct + '%');
+    $('#bulkProgressPct').text(pct + '%');
+    if (pct >= 100) {
+      clearInterval(timer);
+      setTimeout(() => {
+        bootstrap.Modal.getInstance($('#bulkUploadModal')[0]).hide();
+        phToast('Bulk upload complete! 0 items processed (demo mode)', 'success');
+        $('#bulkProgress').hide();
+        $('#bulkProgressBar').css('width', '0');
+      }, 400);
+    }
+  }, 200);
+}
+
+function downloadTemplate() {
+  phToast('Template download started…', 'info');
+}
+
+// ── Image Zoom ─────────────────────────────────────────────────
+function zoomImage(src) {
+  if (!$('#zoomViewer').length) {
+    $('body').append(`<div id="zoomViewer" class="zoom-viewer"><button class="zoom-close" onclick="$('#zoomViewer').removeClass('show')"><i class="bi bi-x"></i></button><img id="zoomImg" src="" alt=""></div>`);
+    $('#zoomViewer').on('click', function (e) { if (e.target === this) $(this).removeClass('show'); });
+  }
+  $('#zoomImg').attr('src', src);
+  $('#zoomViewer').addClass('show');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock View — partnerHub</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .product-img-gallery { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+    .gal-thumb { width:60px; height:60px; object-fit:cover; border-radius:8px; border:2px solid var(--ph-border); cursor:pointer; transition:all .2s; }
+    .gal-thumb.active, .gal-thumb:hover { border-color:var(--ph-accent); }
+    .main-img-wrap { position:relative; background:var(--ph-surface); border-radius:12px; overflow:hidden; }
+    .main-img-wrap img { width:100%; height:340px; object-fit:cover; cursor:zoom-in; }
+    .zoom-btn { position:absolute; bottom:12px; right:12px; background:rgba(0,0,0,.5); color:#fff; border:none; border-radius:8px; padding:6px 10px; font-size:.85rem; cursor:pointer; }
+    .checkout-form-group { margin-bottom:18px; }
+    .order-review-card { background:var(--ph-surface); border-radius:10px; padding:16px; margin-bottom:12px; }
+    #checkoutModal .modal-dialog { max-width:680px; }
+    .step-panel { display:none; } .step-panel.active { display:block; }
+    .store-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; max-height:320px; overflow-y:auto; }
+  </style>
+</head>
+<body>
+<div id="pageLoader"><div class="text-center"><div class="loader-logo">partner<span>Hub</span></div><div class="loader-bar"><div class="loader-bar-fill"></div></div></div></div>
+
+<div id="appWrapper">
+  <nav id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon"><i class="bi bi-boxes"></i></div><span class="brand-text">partner<span>Hub</span></span></div>
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="index.html" class="ph-nav-link"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+      <div class="nav-section-label">Catalogue</div>
+      <a href="item-master.html" class="ph-nav-link"><i class="bi bi-tag"></i><span>Item Master</span></a>
+      <a href="stock-view.html" class="ph-nav-link active"><i class="bi bi-grid-3x3-gap"></i><span>Stock View</span></a>
+      <div class="nav-section-label">Operations</div>
+      <a href="orders.html" class="ph-nav-link"><i class="bi bi-receipt"></i><span>Orders</span></a>
+      <a href="address-master.html" class="ph-nav-link"><i class="bi bi-geo-alt"></i><span>Address Master</span></a>
+    </div>
+    <div class="sidebar-footer"><div class="avatar-sm">WM</div><div class="avatar-info"><div class="avatar-name">Warehouse Mgr</div><div class="avatar-role">Admin</div></div></div>
+  </nav>
+
+  <div id="mainContent">
+    <header id="topBar">
+      <button id="sidebarToggle"><i class="bi bi-list"></i></button>
+      <span class="topbar-page-title">Stock View</span>
+      <div class="global-search-wrap"><i class="bi bi-search"></i><input type="text" id="globalSearch" placeholder="Search…"><span class="search-shortcut">⌘K</span></div>
+      <div class="topbar-actions">
+        <button class="topbar-btn" title="Notifications" data-bs-toggle="tooltip"><i class="bi bi-bell"></i></button>
+        <button class="topbar-btn" title="Settings" data-bs-toggle="tooltip"><i class="bi bi-gear"></i></button>
+      </div>
+    </header>
+
+    <main class="ph-page-content">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Stock View</h1>
+          <p class="page-subtitle">Browse and book warehouse inventory items</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn-ph-primary" onclick="openCart()" title="View cart and proceed to checkout" data-bs-toggle="tooltip" style="position:relative">
+            <i class="bi bi-cart3"></i> View Cart
+            <span class="cart-badge ms-1" id="cartBadgeTop" style="position:static;background:rgba(255,255,255,.3);color:#fff;min-width:auto;padding:0 6px;border:none">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-search-wrap" style="flex:2;min-width:200px">
+          <i class="bi bi-search"></i>
+          <input type="text" class="filter-input" id="stockSearch" placeholder="Search by name, SKU…" title="Search stock items" data-bs-toggle="tooltip">
+        </div>
+        <select class="filter-select" id="stockCategory" title="Filter by category" data-bs-toggle="tooltip"><option value="">All Categories</option></select>
+        <select class="filter-select" id="stockAvail" title="Filter by availability" data-bs-toggle="tooltip">
+          <option value="">All Stock</option>
+          <option value="in">In Stock</option>
+          <option value="low">Low Stock</option>
+        </select>
+        <button class="btn-icon" onclick="clearStockFilters()" title="Clear filters" data-bs-toggle="tooltip"><i class="bi bi-x-lg"></i></button>
+      </div>
+
+      <!-- Items Grid -->
+      <div class="item-grid" id="stockGrid"></div>
+      <div id="stockEmpty" class="d-none"><div class="empty-state"><i class="bi bi-box-seam"></i><h6>No items match your filters</h6><p>Try adjusting your search</p></div></div>
+    </main>
+  </div>
+</div>
+
+<!-- Floating Cart Button -->
+<button id="cartFloatBtn" onclick="openCart()" title="View cart" data-bs-toggle="tooltip">
+  <i class="bi bi-cart3"></i>
+  <span class="cart-badge" id="cartFloatBadge">0</span>
+</button>
+
+<!-- Cart Overlay + Drawer -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+<div id="cartDrawer">
+  <div class="cart-drawer-header">
+    <div>
+      <h5 class="mb-0" style="font-family:'Outfit',sans-serif;font-weight:700">Your Cart</h5>
+      <p class="text-muted fs-12 mb-0" id="cartItemCount">0 items</p>
+    </div>
+    <button class="btn-icon" onclick="closeCart()" title="Close cart" data-bs-toggle="tooltip"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <div class="cart-drawer-body" id="cartBody">
+    <div class="empty-state" id="cartEmpty"><i class="bi bi-cart3"></i><h6>Cart is empty</h6><p>Add items from the stock view</p></div>
+  </div>
+  <div class="cart-drawer-footer" id="cartFooter" style="display:none">
+    <div class="d-flex justify-content-between mb-3">
+      <span class="fw-600">Total Items</span>
+      <span class="fw-700" style="color:var(--ph-primary)" id="cartTotalQty">0</span>
+    </div>
+    <button class="btn-ph-primary w-100 justify-content-center" onclick="startCheckout()"><i class="bi bi-arrow-right-circle me-2"></i>Proceed to Checkout</button>
+    <button class="btn-ph-outline w-100 justify-content-center mt-2" onclick="clearCart()"><i class="bi bi-trash3 me-2"></i>Clear Cart</button>
+  </div>
+</div>
+
+<!-- Item Detail Modal -->
+<div class="modal fade" id="itemDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="detailModalTitle">Item Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-4">
+          <!-- Images -->
+          <div class="col-md-5">
+            <div class="main-img-wrap">
+              <img id="detailMainImg" src="" alt="">
+              <button class="zoom-btn" onclick="zoomDetailImg()" title="Zoom image" data-bs-toggle="tooltip"><i class="bi bi-zoom-in"></i> Zoom</button>
+            </div>
+            <div class="product-img-gallery" id="detailGallery"></div>
+          </div>
+          <!-- Info -->
+          <div class="col-md-7">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge-cat" id="d_category"></span>
+              <code style="font-size:11px;color:var(--ph-primary)" id="d_sku"></code>
+            </div>
+            <h3 style="font-family:'Outfit',sans-serif;font-weight:700;margin-bottom:8px" id="d_name"></h3>
+            <p class="text-muted fs-13" id="d_longDesc"></p>
+
+            <div class="row g-2 mb-3" id="d_specs"></div>
+
+            <div class="d-flex align-items-center gap-3 mb-4">
+              <div>
+                <div class="fs-12 text-muted fw-700 text-uppercase">Available Stock</div>
+                <div style="font-family:'Outfit',sans-serif;font-size:1.5rem;font-weight:800;color:var(--ph-primary)" id="d_stock"></div>
+              </div>
+              <div>
+                <div class="fs-12 text-muted fw-700 text-uppercase mb-1">Quantity</div>
+                <div class="d-flex align-items-center gap-2">
+                  <button class="qty-btn" onclick="changeDetailQty(-1)"><i class="bi bi-dash"></i></button>
+                  <span class="qty-val fw-700" id="detailQty" style="font-size:1.1rem">1</span>
+                  <button class="qty-btn" onclick="changeDetailQty(1)"><i class="bi bi-plus"></i></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-3">
+              <button class="btn-ph-primary flex-1 justify-content-center" id="btnAddToCartDetail" style="padding:12px">
+                <i class="bi bi-cart-plus me-2"></i>Add to Cart
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full Specs Table -->
+        <hr class="my-4">
+        <h6 style="font-family:'Outfit',sans-serif;font-weight:700;margin-bottom:16px">Full Specifications</h6>
+        <div class="row g-0" id="d_fullSpecs" style="border:1px solid var(--ph-border);border-radius:10px;overflow:hidden;font-size:13px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Checkout Modal -->
+<div class="modal fade" id="checkoutModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-bag-check me-2" style="color:var(--ph-accent)"></i>Checkout</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Steps Indicator -->
+        <div class="checkout-steps mb-4">
+          <div class="checkout-step active" id="cStep1Indicator">
+            <div class="step-circle">1</div>
+            <span class="step-label">Select Store</span>
+          </div>
+          <div class="checkout-step" id="cStep2Indicator">
+            <div class="step-circle">2</div>
+            <span class="step-label">Your Details</span>
+          </div>
+          <div class="checkout-step" id="cStep3Indicator">
+            <div class="step-circle">3</div>
+            <span class="step-label">Review & Place</span>
+          </div>
+        </div>
+
+        <!-- STEP 1: Store Selection -->
+        <div class="step-panel active" id="checkoutStep1">
+          <h6 class="fw-700 mb-3"><i class="bi bi-shop me-2 text-accent" style="color:var(--ph-accent)"></i>Select Delivery Store</h6>
+          <div class="filter-search-wrap mb-3" style="max-width:100%">
+            <i class="bi bi-search"></i>
+            <input type="text" class="filter-input" id="storeSearchInput" placeholder="Search stores…" title="Search stores" data-bs-toggle="tooltip">
+          </div>
+          <div class="store-grid" id="storeSelectionGrid"></div>
+          <!-- Selected Store Details -->
+          <div id="selectedStoreDetails" class="mt-3" style="display:none">
+            <div class="ph-card" style="border-color:var(--ph-accent);background:rgba(14,165,233,.03)">
+              <div class="ph-card-body">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <i class="bi bi-check-circle-fill" style="color:var(--ph-accent)"></i>
+                  <span class="fw-700 fs-13">Selected Store</span>
+                </div>
+                <div id="selectedStoreInfo"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2: Customer Details -->
+        <div class="step-panel" id="checkoutStep2">
+          <h6 class="fw-700 mb-3"><i class="bi bi-person me-2 text-accent" style="color:var(--ph-accent)"></i>Contact & Order Details</h6>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Contact Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="co_name" placeholder="Your full name" title="Contact person's full name" data-bs-toggle="tooltip">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Contact Number <span class="text-danger">*</span></label>
+              <input type="tel" class="form-control" id="co_phone" placeholder="+971 5X XXX XXXX" title="Contact phone number" data-bs-toggle="tooltip">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Pickup Date</label>
+              <input type="date" class="form-control" id="co_pickupDate" title="Requested pickup date from warehouse" data-bs-toggle="tooltip">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Delivery Date</label>
+              <input type="date" class="form-control" id="co_deliveryDate" title="Expected delivery date to store" data-bs-toggle="tooltip">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Order Type <span class="text-danger">*</span></label>
+              <div class="d-flex gap-3" title="Select how the order will be fulfilled" data-bs-toggle="tooltip">
+                <label class="store-select-card d-flex align-items-center gap-2 flex-1 cursor-pointer" id="ot_store_label">
+                  <input type="radio" name="orderType" value="store_order" class="form-check-input m-0">
+                  <div><div class="fw-600 fs-13">Store Order</div><div class="fs-12 text-muted">Delivered to store</div></div>
+                </label>
+                <label class="store-select-card d-flex align-items-center gap-2 flex-1 cursor-pointer" id="ot_pickup_label">
+                  <input type="radio" name="orderType" value="pickup_order" class="form-check-input m-0">
+                  <div><div class="fw-600 fs-13">Pickup Order</div><div class="fs-12 text-muted">Self-collect from warehouse</div></div>
+                </label>
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Remarks / Notes</label>
+              <textarea class="form-control" id="co_remarks" rows="2" placeholder="Special instructions, handling notes…" title="Any additional notes for the warehouse team" data-bs-toggle="tooltip"></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Attachment</label>
+              <input type="file" class="form-control" id="co_attachment" accept=".pdf,.jpg,.png,.doc,.docx" title="Attach any supporting document (PO, approval, etc.)" data-bs-toggle="tooltip">
+              <div class="fs-12 text-muted mt-1">PDF, images, or Word documents — max 10MB</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: Review & Place -->
+        <div class="step-panel" id="checkoutStep3">
+          <h6 class="fw-700 mb-3"><i class="bi bi-clipboard-check me-2 text-accent" style="color:var(--ph-accent)"></i>Review Your Order</h6>
+          <div id="reviewContent"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-ph-outline" id="btnCoBack" onclick="coBack()" style="display:none"><i class="bi bi-arrow-left me-1"></i>Back</button>
+        <button class="btn-ph-outline" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn-ph-primary" id="btnCoNext" onclick="coNext()">Next <i class="bi bi-arrow-right ms-1"></i></button>
+        <button class="btn-ph-accent" id="btnPlaceOrder" onclick="placeOrder()" style="display:none"><i class="bi bi-bag-check me-1"></i>Place Order</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Zoom Viewer -->
+<div id="zoomViewer" class="zoom-viewer" onclick="closeZoom()">
+  <button class="zoom-close" onclick="closeZoom()"><i class="bi bi-x"></i></button>
+  <img id="zoomImg" src="" alt="">
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+let filteredStock = [...PH.items];
+let checkoutStep = 1;
+let selectedStoreCode = null;
+let currentDetailItem = null;
+let detailQty = 1;
+
+$(function () {
+  PH.categories.forEach(c => $('#stockCategory').append(`<option value="${c}">${c}</option>`));
+
+  const doFilter = phDebounce(filterStock, 250);
+  $('#stockSearch,#stockCategory,#stockAvail').on('input change', doFilter);
+  $('#storeSearchInput').on('input', phDebounce(renderStoreGrid, 250));
+
+  $('input[name="orderType"]').on('change', function () {
+    $('.store-select-card').removeClass('selected');
+    $(this).closest('.store-select-card').addClass('selected');
+  });
+
+  renderStock();
+  syncAllBadges();
+});
+
+// ── Stock Grid ─────────────────────────────────────────────────
+function filterStock() {
+  const q = $('#stockSearch').val().toLowerCase();
+  const cat = $('#stockCategory').val();
+  const avail = $('#stockAvail').val();
+
+  filteredStock = PH.items.filter(item => {
+    if (q && !item.shortDesc.toLowerCase().includes(q) && !item.sku.toLowerCase().includes(q)) return false;
+    if (cat && item.category !== cat) return false;
+    if (avail === 'in' && item.stock <= 0) return false;
+    if (avail === 'low' && (item.stock >= 100 || item.stock <= 0)) return false;
+    return true;
+  });
+
+  renderStock();
+}
+
+function clearStockFilters() {
+  $('#stockSearch,#stockCategory,#stockAvail').val('');
+  filteredStock = [...PH.items];
+  renderStock();
+}
+
+function renderStock() {
+  const $grid = $('#stockGrid').empty();
+  $('#stockEmpty').toggleClass('d-none', filteredStock.length > 0);
+
+  filteredStock.forEach((item, i) => {
+    const stockCls = item.stock < 30 ? 'critical' : item.stock < 100 ? 'low' : '';
+    const inCart = PH.cart.find(c => c.id === item.id);
+    $grid.append(`
+      <div class="item-card" style="animation-delay:${i * 55}ms">
+        <div class="item-card-img">
+          <img src="${item.images[0]}" alt="${item.shortDesc}" onerror="this.src='https://placehold.co/300x200/E2E8F0/94A3B8?text=${encodeURIComponent(item.shortDesc)}'">
+          <span class="stock-badge ${stockCls}">${item.stock.toLocaleString()} pcs</span>
+          <div class="item-card-overlay">
+            <button class="btn-ov btn-ov-view" onclick="openItemDetail('${item.id}')"><i class="bi bi-eye"></i> Details</button>
+            <button class="btn-ov btn-ov-cart" onclick="quickAddToCart('${item.id}')">
+              ${inCart ? '<i class="bi bi-cart-check"></i> In Cart' : '<i class="bi bi-cart-plus"></i> Add'}
+            </button>
+          </div>
+        </div>
+        <div class="item-card-body">
+          <div class="item-card-sku">${item.sku}</div>
+          <div class="item-card-name">${item.shortDesc}</div>
+          <div class="item-card-meta">
+            <span class="badge-cat">${item.category}</span>
+            <span class="item-stock-count">${item.stock.toLocaleString()} ${item.uom}</span>
+          </div>
+        </div>
+      </div>`);
+  });
+
+  $(document).trigger('ph:refresh-tooltips');
+}
+
+// ── Item Detail Modal ──────────────────────────────────────────
+function openItemDetail(id) {
+  const item = PH.getItemById(id);
+  currentDetailItem = item;
+  detailQty = 1;
+  $('#detailQty').text(1);
+  $('#detailModalTitle').text(item.shortDesc);
+  $('#detailMainImg').attr('src', item.images[0]).attr('onerror', `this.src='https://placehold.co/400x340/E2E8F0/94A3B8?text=${encodeURIComponent(item.shortDesc)}'`);
+
+  const $gal = $('#detailGallery').empty();
+  item.images.forEach((url, i) => {
+    $gal.append(`<img src="${url}" class="gal-thumb ${i===0?'active':''}" onclick="switchDetailImg('${url}',this)" onerror="this.src='https://placehold.co/60x60/E2E8F0/94A3B8?text=?'">`);
+  });
+
+  $('#d_category').text(item.category);
+  $('#d_sku').text(item.sku);
+  $('#d_name').text(item.shortDesc);
+  $('#d_longDesc').text(item.longDesc || '—');
+
+  const stockColor = item.stock < 30 ? 'var(--ph-danger)' : item.stock < 100 ? 'var(--ph-warning)' : 'var(--ph-success)';
+  $('#d_stock').html(`<span style="color:${stockColor}">${item.stock.toLocaleString()}</span> <span style="font-size:.85rem;font-weight:500;color:var(--ph-text-muted)">${item.uom}</span>`);
+
+  const specs = [
+    ['Product Type', item.productType], ['Special Packing', item.specialPacking],
+    ['Style', item.style || '—'], ['Color', item.colorCode || '—'],
+    ['Size', item.sizeCode + (item.sizeDesc ? ` (${item.sizeDesc})` : '') || '—'],
+    ['UOM', item.uom], ['Store', item.storeCode]
+  ];
+  const $specs = $('#d_specs').empty();
+  specs.forEach(([k, v]) => $specs.append(`<div class="col-6"><div class="fs-12 text-muted">${k}</div><div class="fs-13 fw-600">${v}</div></div>`));
+
+  const fullSpecs = [
+    ['SKU', item.sku], ['Display No', item.displayNo], ['Barcode', item.barcode || '—'],
+    ['SAP Code', item.sapCode || '—'], ['HS Code', item.hsCode || '—'],
+    ['Category', item.category], ['Sub Category', item.subCategory || '—'],
+    ['Weight', item.weight + ' kg'], ['Length', item.length + ' cm'], ['Width', item.width + ' cm'],
+    ['Height', item.height + ' cm']
+  ];
+  const $fs = $('#d_fullSpecs').empty();
+  fullSpecs.forEach(([k, v], i) => {
+    $fs.append(`<div class="col-6" style="padding:10px 14px;background:${i%2===0?'var(--ph-surface)':'var(--ph-card)'};border-bottom:1px solid var(--ph-border)">
+      <div class="fs-12 text-muted fw-600">${k}</div>
+      <div class="fs-13">${v}</div>
+    </div>`);
+  });
+
+  $('#btnAddToCartDetail').off('click').on('click', function () {
+    addToCart(item.id, detailQty);
+    bootstrap.Modal.getInstance($('#itemDetailModal')[0]).hide();
+  });
+
+  new bootstrap.Modal($('#itemDetailModal')[0]).show();
+}
+
+function switchDetailImg(url, el) {
+  $('#detailMainImg').attr('src', url);
+  $('.gal-thumb').removeClass('active');
+  $(el).addClass('active');
+}
+
+function changeDetailQty(delta) {
+  detailQty = Math.max(1, Math.min(currentDetailItem.stock, detailQty + delta));
+  $('#detailQty').text(detailQty);
+}
+
+function zoomDetailImg() {
+  $('#zoomImg').attr('src', $('#detailMainImg').attr('src'));
+  $('#zoomViewer').addClass('show');
+}
+
+function closeZoom() { $('#zoomViewer').removeClass('show'); }
+
+// ── Cart ───────────────────────────────────────────────────────
+function quickAddToCart(id) { addToCart(id, 1); }
+
+function addToCart(id, qty) {
+  const item = PH.getItemById(id);
+  const existing = PH.cart.find(c => c.id === id);
+  if (existing) {
+    existing.qty = Math.min(item.stock, existing.qty + qty);
+    phToast(`Updated "${item.shortDesc}" qty in cart`, 'info');
+  } else {
+    PH.cart.push({ id, qty, name: item.shortDesc, sku: item.sku, uom: item.uom, img: item.images[0] });
+    phToast(`"${item.shortDesc}" added to cart`, 'success');
+  }
+  syncAllBadges();
+  renderStock();
+}
+
+function removeFromCart(id) {
+  const idx = PH.cart.findIndex(c => c.id === id);
+  if (idx > -1) { PH.cart.splice(idx, 1); syncAllBadges(); renderCartBody(); renderStock(); }
+}
+
+function updateCartQty(id, delta) {
+  const entry = PH.cart.find(c => c.id === id);
+  if (!entry) return;
+  const item = PH.getItemById(id);
+  entry.qty = Math.max(1, Math.min(item.stock, entry.qty + delta));
+  syncAllBadges();
+  renderCartBody();
+}
+
+function clearCart() {
+  PH.cart = [];
+  syncAllBadges();
+  renderCartBody();
+  renderStock();
+  phToast('Cart cleared', 'info');
+}
+
+function openCart() {
+  renderCartBody();
+  $('#cartDrawer').addClass('open');
+  $('#cartOverlay').addClass('show');
+}
+
+function closeCart() {
+  $('#cartDrawer').removeClass('open');
+  $('#cartOverlay').removeClass('show');
+}
+
+function renderCartBody() {
+  const $body = $('#cartBody');
+  const total = PH.cart.reduce((s, i) => s + i.qty, 0);
+  $('#cartItemCount').text(`${PH.cart.length} item type${PH.cart.length !== 1 ? 's' : ''}`);
+  $('#cartTotalQty').text(total.toLocaleString() + ' pcs');
+
+  if (!PH.cart.length) {
+    $body.html(`<div class="empty-state" id="cartEmpty"><i class="bi bi-cart3"></i><h6>Cart is empty</h6><p>Add items from the stock view</p></div>`);
+    $('#cartFooter').hide();
+    return;
+  }
+
+  $('#cartFooter').show();
+  $body.empty();
+  PH.cart.forEach(c => {
+    $body.append(`
+      <div class="cart-item">
+        <img class="cart-item-img" src="${c.img}" alt="" onerror="this.src='https://placehold.co/54x54/E2E8F0/94A3B8?text=?'">
+        <div class="cart-item-info">
+          <div class="cart-item-name">${c.name}</div>
+          <div class="cart-item-sku">${c.sku}</div>
+          <div class="cart-qty-ctrl">
+            <button class="qty-btn" onclick="updateCartQty('${c.id}',-1)"><i class="bi bi-dash"></i></button>
+            <span class="qty-val">${c.qty}</span>
+            <button class="qty-btn" onclick="updateCartQty('${c.id}',1)"><i class="bi bi-plus"></i></button>
+            <span class="fs-12 text-muted ms-1">${c.uom}</span>
+          </div>
+        </div>
+        <button class="cart-item-remove" onclick="removeFromCart('${c.id}')" title="Remove from cart" data-bs-toggle="tooltip"><i class="bi bi-x-circle-fill"></i></button>
+      </div>`);
+  });
+}
+
+function syncAllBadges() {
+  const total = PH.cart.reduce((s, i) => s + i.qty, 0);
+  $('.cart-badge').text(total).toggle(total > 0);
+  $('#cartBadgeTop').text(total);
+}
+
+// ── Checkout ───────────────────────────────────────────────────
+function startCheckout() {
+  if (!PH.cart.length) { phToast('Cart is empty. Add items first.', 'warning'); return; }
+  checkoutStep = 1;
+  selectedStoreCode = null;
+  closeCart();
+  updateCheckoutUI();
+  renderStoreGrid();
+  // Set default dates
+  const today = new Date().toISOString().split('T')[0];
+  const d3 = new Date(); d3.setDate(d3.getDate() + 3);
+  const d7 = new Date(); d7.setDate(d7.getDate() + 7);
+  $('#co_pickupDate').val(d3.toISOString().split('T')[0]);
+  $('#co_deliveryDate').val(d7.toISOString().split('T')[0]);
+  new bootstrap.Modal($('#checkoutModal')[0]).show();
+}
+
+function renderStoreGrid() {
+  const q = $('#storeSearchInput').val().toLowerCase();
+  const stores = PH.addresses.filter(a => !q || a.storeName.toLowerCase().includes(q) || a.storeCode.toLowerCase().includes(q));
+  const $grid = $('#storeSelectionGrid').empty();
+  stores.forEach(a => {
+    $grid.append(`
+      <div class="store-select-card ${selectedStoreCode === a.storeCode ? 'selected' : ''}" onclick="selectStore('${a.storeCode}')" title="${a.address}" data-bs-toggle="tooltip">
+        <div class="fw-700 fs-13 mb-1">${a.storeName}</div>
+        <code style="font-size:11px;color:var(--ph-primary)">${a.storeCode}</code>
+        <div class="fs-12 text-muted mt-1"><i class="bi bi-geo-alt me-1"></i>${a.region}</div>
+      </div>`);
+  });
+  $(document).trigger('ph:refresh-tooltips');
+}
+
+function selectStore(code) {
+  selectedStoreCode = code;
+  const a = PH.getAddressByCode(code);
+  $('#storeSelectionGrid .store-select-card').removeClass('selected');
+  $(`[onclick="selectStore('${code}')"]`).addClass('selected');
+  $('#selectedStoreInfo').html(`
+    <div class="row g-2" style="font-size:13px">
+      <div class="col-6"><span class="text-muted">Manager:</span> <span class="fw-600">${a.managerName}</span></div>
+      <div class="col-6"><span class="text-muted">Phone:</span> ${a.phone}</div>
+      <div class="col-12"><span class="text-muted">Address:</span> ${a.address}</div>
+      <div class="col-6"><span class="text-muted">Email:</span> <a href="mailto:${a.email}" style="color:var(--ph-accent)">${a.email}</a></div>
+      <div class="col-6"><span class="text-muted">Region:</span> ${a.region}</div>
+    </div>`);
+  $('#selectedStoreDetails').show();
+}
+
+function updateCheckoutUI() {
+  [1,2,3].forEach(s => {
+    $(`#cStep${s}Indicator`).removeClass('active done');
+    $(`#checkoutStep${s}`).removeClass('active');
+  });
+  for (let s = 1; s < checkoutStep; s++) $(`#cStep${s}Indicator`).addClass('done');
+  $(`#cStep${checkoutStep}Indicator`).addClass('active');
+  $(`#checkoutStep${checkoutStep}`).addClass('active');
+  $('#btnCoBack').toggle(checkoutStep > 1);
+  $('#btnCoNext').toggle(checkoutStep < 3);
+  $('#btnPlaceOrder').toggle(checkoutStep === 3);
+  if (checkoutStep === 3) buildReview();
+}
+
+function coNext() {
+  if (checkoutStep === 1) {
+    if (!selectedStoreCode) { phToast('Please select a store to continue', 'warning'); return; }
+  }
+  if (checkoutStep === 2) {
+    if (!$('#co_name').val().trim() || !$('#co_phone').val().trim()) {
+      phToast('Contact name and phone are required', 'error'); return;
+    }
+    if (!$('input[name="orderType"]:checked').val()) {
+      phToast('Please select an order type', 'error'); return;
+    }
+  }
+  if (checkoutStep < 3) { checkoutStep++; updateCheckoutUI(); }
+}
+
+function coBack() { if (checkoutStep > 1) { checkoutStep--; updateCheckoutUI(); } }
+
+function buildReview() {
+  const store = PH.getAddressByCode(selectedStoreCode);
+  const type = $('input[name="orderType"]:checked').val();
+  $('#reviewContent').html(`
+    <div class="order-review-card">
+      <div class="fw-700 fs-13 mb-2" style="color:var(--ph-primary)"><i class="bi bi-shop me-2"></i>Delivery Store</div>
+      <div class="fs-13"><strong>${store.storeName}</strong> (${store.storeCode})</div>
+      <div class="fs-12 text-muted">${store.address}</div>
+    </div>
+    <div class="order-review-card">
+      <div class="fw-700 fs-13 mb-2" style="color:var(--ph-primary)"><i class="bi bi-person me-2"></i>Contact Details</div>
+      <div class="row g-1 fs-13">
+        <div class="col-6"><span class="text-muted">Name:</span> <strong>${$('#co_name').val()}</strong></div>
+        <div class="col-6"><span class="text-muted">Phone:</span> ${$('#co_phone').val()}</div>
+        <div class="col-6"><span class="text-muted">Pickup:</span> ${phDate($('#co_pickupDate').val())}</div>
+        <div class="col-6"><span class="text-muted">Delivery:</span> ${phDate($('#co_deliveryDate').val())}</div>
+        <div class="col-6"><span class="text-muted">Type:</span> <span class="badge-cat">${type === 'store_order' ? 'Store Order' : 'Pickup Order'}</span></div>
+      </div>
+      ${$('#co_remarks').val() ? `<div class="mt-2 fs-12 text-muted"><em>"${$('#co_remarks').val()}"</em></div>` : ''}
+    </div>
+    <div class="order-review-card">
+      <div class="fw-700 fs-13 mb-2" style="color:var(--ph-primary)"><i class="bi bi-box-seam me-2"></i>Order Items (${PH.cart.length} types)</div>
+      ${PH.cart.map(c => `
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <img src="${c.img}" width="36" height="36" style="border-radius:7px;object-fit:cover" onerror="this.src='https://placehold.co/36x36/E2E8F0/94A3B8?text=?'">
+          <div class="flex-1"><div class="fs-13 fw-600">${c.name}</div><div class="fs-12 text-muted">${c.sku}</div></div>
+          <span class="fw-700 fs-13" style="color:var(--ph-primary)">${c.qty} ${c.uom}</span>
+        </div>`).join('')}
+    </div>`);
+}
+
+function placeOrder() {
+  const newOrder = {
+    id: PH.nextOrderId(), status: 'inprogress',
+    store: selectedStoreCode, storeName: PH.getAddressByCode(selectedStoreCode).storeName,
+    contactName: $('#co_name').val().trim(), contactPhone: $('#co_phone').val().trim(),
+    pickupDate: $('#co_pickupDate').val(), deliveryDate: $('#co_deliveryDate').val(),
+    orderType: $('input[name="orderType"]:checked').val(),
+    remarks: $('#co_remarks').val().trim(),
+    createdAt: new Date().toISOString().split('T')[0],
+    items: PH.cart.map(c => ({ id: c.id, name: c.name, qty: c.qty, sku: c.sku }))
+  };
+  PH.orders.unshift(newOrder);
+  PH.cart = [];
+  syncAllBadges();
+  bootstrap.Modal.getInstance($('#checkoutModal')[0]).hide();
+
+  setTimeout(() => {
+    phToast(`🎉 Order ${newOrder.id} placed successfully!`, 'success', 6000);
+  }, 400);
+
+  renderStock();
+}
+</script>
+</body>
+</html>

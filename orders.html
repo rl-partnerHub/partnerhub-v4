@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orders — partnerHub</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .order-row { cursor:pointer; }
+    .order-row td:first-child { border-left:3px solid transparent; transition:border-color .2s; }
+    .order-row:hover td:first-child { border-left-color:var(--ph-accent); }
+
+    .status-tab { padding:8px 18px; border-radius:20px; font-size:12.5px; font-weight:600; cursor:pointer; transition:all .2s; border:1.5px solid var(--ph-border); background:transparent; color:var(--ph-text-muted); }
+    .status-tab.active { background:var(--ph-primary); color:#fff; border-color:var(--ph-primary); }
+    .status-tab:hover:not(.active) { border-color:var(--ph-accent); color:var(--ph-accent); }
+
+    #orderDetailPanel {
+      position:fixed; top:0; right:-560px; width:540px; height:100%;
+      background:var(--ph-card); z-index:1050;
+      box-shadow:-12px 0 40px rgba(13,59,110,.12);
+      transition:right .32s cubic-bezier(.4,0,.2,1);
+      display:flex; flex-direction:column; overflow:hidden;
+    }
+    #orderDetailPanel.open { right:0; }
+    .detail-panel-header { padding:20px 24px; border-bottom:1px solid var(--ph-border); background:var(--ph-primary); }
+    .detail-panel-body { flex:1; overflow-y:auto; padding:0; }
+    .detail-section { padding:20px 24px; border-bottom:1px solid var(--ph-border); }
+    .detail-section-title { font-family:'Outfit',sans-serif; font-size:.8rem; font-weight:700; color:var(--ph-text-muted); text-transform:uppercase; letter-spacing:.6px; margin-bottom:12px; }
+    .detail-kv { display:flex; justify-content:space-between; font-size:13px; margin-bottom:8px; }
+    .detail-kv-key { color:var(--ph-text-muted); }
+    .detail-kv-val { font-weight:600; text-align:right; max-width:60%; }
+    .order-item-row { display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--ph-border); border-radius:10px; margin-bottom:8px; transition:all .2s; }
+    .order-item-row:hover { border-color:var(--ph-accent); background:rgba(14,165,233,.03); }
+    .order-item-img { width:46px; height:46px; object-fit:cover; border-radius:8px; flex-shrink:0; }
+    .status-progress { display:flex; flex-direction:column; gap:0; }
+    .sp-step { display:flex; align-items:flex-start; gap:14px; padding-bottom:18px; position:relative; }
+    .sp-step:last-child { padding-bottom:0; }
+    .sp-icon { width:32px; height:32px; border-radius:50%; border:2px solid var(--ph-border); background:var(--ph-card); display:flex; align-items:center; justify-content:center; font-size:.8rem; flex-shrink:0; z-index:1; }
+    .sp-step.done .sp-icon { background:var(--ph-success); border-color:var(--ph-success); color:#fff; }
+    .sp-step.active .sp-icon { background:var(--ph-accent); border-color:var(--ph-accent); color:#fff; animation:pulse 1.5s infinite; }
+    .sp-step::before { content:''; position:absolute; left:15px; top:32px; width:2px; bottom:0; background:var(--ph-border); }
+    .sp-step:last-child::before { display:none; }
+    .sp-step.done::before { background:var(--ph-success); }
+    .sp-label { font-size:13px; font-weight:600; padding-top:5px; }
+    .sp-time { font-size:11px; color:var(--ph-text-muted); }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(14,165,233,.4)} 50%{box-shadow:0 0 0 6px rgba(14,165,233,0)} }
+  </style>
+</head>
+<body>
+<div id="pageLoader"><div class="text-center"><div class="loader-logo">partner<span>Hub</span></div><div class="loader-bar"><div class="loader-bar-fill"></div></div></div></div>
+
+<div id="appWrapper">
+  <nav id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon"><i class="bi bi-boxes"></i></div><span class="brand-text">partner<span>Hub</span></span></div>
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="index.html" class="ph-nav-link"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+      <div class="nav-section-label">Catalogue</div>
+      <a href="item-master.html" class="ph-nav-link"><i class="bi bi-tag"></i><span>Item Master</span></a>
+      <a href="stock-view.html" class="ph-nav-link"><i class="bi bi-grid-3x3-gap"></i><span>Stock View</span></a>
+      <div class="nav-section-label">Operations</div>
+      <a href="orders.html" class="ph-nav-link active"><i class="bi bi-receipt"></i><span>Orders</span></a>
+      <a href="address-master.html" class="ph-nav-link"><i class="bi bi-geo-alt"></i><span>Address Master</span></a>
+    </div>
+    <div class="sidebar-footer"><div class="avatar-sm">WM</div><div class="avatar-info"><div class="avatar-name">Warehouse Mgr</div><div class="avatar-role">Admin</div></div></div>
+  </nav>
+
+  <div id="mainContent">
+    <header id="topBar">
+      <button id="sidebarToggle"><i class="bi bi-list"></i></button>
+      <span class="topbar-page-title">Orders</span>
+      <div class="global-search-wrap"><i class="bi bi-search"></i><input type="text" id="globalSearch" placeholder="Search…"><span class="search-shortcut">⌘K</span></div>
+      <div class="topbar-actions">
+        <button class="topbar-btn" title="Notifications" data-bs-toggle="tooltip"><i class="bi bi-bell"></i></button>
+        <button class="topbar-btn" title="Settings" data-bs-toggle="tooltip"><i class="bi bi-gear"></i></button>
+      </div>
+    </header>
+
+    <main class="ph-page-content">
+      <!-- Header -->
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Orders</h1>
+          <p class="page-subtitle">Track and manage all warehouse booking orders</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn-ph-outline" onclick="exportOrders()" title="Export filtered orders to CSV" data-bs-toggle="tooltip"><i class="bi bi-download"></i> Export CSV</button>
+          <a href="stock-view.html" class="btn-ph-primary" style="text-decoration:none" title="Create a new order" data-bs-toggle="tooltip"><i class="bi bi-plus-lg"></i> New Order</a>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-xl col-md-4 col-6" id="stat_all">
+          <div class="stat-card" style="--stat-color:#64748B;cursor:pointer" onclick="filterByStatus('')" title="All orders" data-bs-toggle="tooltip">
+            <div class="stat-icon"><i class="bi bi-receipt"></i></div>
+            <div><div class="stat-value" id="cnt_all">0</div><div class="stat-label">All Orders</div></div>
+          </div>
+        </div>
+        <div class="col-xl col-md-4 col-6">
+          <div class="stat-card" style="--stat-color:#F59E0B;cursor:pointer" onclick="filterByStatus('inprogress')" title="Orders in progress" data-bs-toggle="tooltip">
+            <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+            <div><div class="stat-value" id="cnt_inprogress">0</div><div class="stat-label">In Progress</div></div>
+          </div>
+        </div>
+        <div class="col-xl col-md-4 col-6">
+          <div class="stat-card" style="--stat-color:#6366F1;cursor:pointer" onclick="filterByStatus('allocated')" title="Allocated orders" data-bs-toggle="tooltip">
+            <div class="stat-icon"><i class="bi bi-check-circle"></i></div>
+            <div><div class="stat-value" id="cnt_allocated">0</div><div class="stat-label">Allocated</div></div>
+          </div>
+        </div>
+        <div class="col-xl col-md-4 col-6">
+          <div class="stat-card" style="--stat-color:#0EA5E9;cursor:pointer" onclick="filterByStatus('ready_to_ship')" title="Ready to ship" data-bs-toggle="tooltip">
+            <div class="stat-icon"><i class="bi bi-box-seam"></i></div>
+            <div><div class="stat-value" id="cnt_ready">0</div><div class="stat-label">Ready to Ship</div></div>
+          </div>
+        </div>
+        <div class="col-xl col-md-4 col-6">
+          <div class="stat-card" style="--stat-color:#10B981;cursor:pointer" onclick="filterByStatus('dispatched')" title="Dispatched orders" data-bs-toggle="tooltip">
+            <div class="stat-icon"><i class="bi bi-truck"></i></div>
+            <div><div class="stat-value" id="cnt_dispatched">0</div><div class="stat-label">Dispatched</div></div>
+          </div>
+        </div>
+        <div class="col-xl col-md-4 col-6">
+          <div class="stat-card" style="--stat-color:#059669;cursor:pointer" onclick="filterByStatus('delivered')" title="Delivered orders" data-bs-toggle="tooltip">
+            <div class="stat-icon"><i class="bi bi-patch-check"></i></div>
+            <div><div class="stat-value" id="cnt_delivered">0</div><div class="stat-label">Delivered</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-search-wrap" style="flex:2;min-width:200px">
+          <i class="bi bi-search"></i>
+          <input type="text" class="filter-input" id="orderSearch" placeholder="Search by order ID, contact, store…" title="Search orders" data-bs-toggle="tooltip">
+        </div>
+        <select class="filter-select" id="filterOrderStatus" title="Filter by order status" data-bs-toggle="tooltip">
+          <option value="">All Statuses</option>
+          <option value="inprogress">In Progress</option>
+          <option value="allocated">Allocated</option>
+          <option value="ready_to_ship">Ready to Ship</option>
+          <option value="dispatched">Dispatched</option>
+          <option value="delivered">Delivered</option>
+        </select>
+        <select class="filter-select" id="filterOrderStore" title="Filter by store" data-bs-toggle="tooltip"><option value="">All Stores</option></select>
+        <select class="filter-select" id="filterOrderType" title="Filter by order type" data-bs-toggle="tooltip">
+          <option value="">All Types</option>
+          <option value="store_order">Store Order</option>
+          <option value="pickup_order">Pickup Order</option>
+        </select>
+        <input type="date" class="filter-select" id="filterOrderDate" title="Filter by creation date" data-bs-toggle="tooltip">
+        <button class="btn-icon" onclick="clearOrderFilters()" title="Clear all filters" data-bs-toggle="tooltip"><i class="bi bi-x-lg"></i></button>
+      </div>
+
+      <!-- Results summary -->
+      <div class="d-flex align-items-center justify-content-between mb-3 px-1">
+        <span class="text-muted fs-13" id="orderResultCount"></span>
+        <div class="d-flex gap-2">
+          <span class="text-muted fs-13">Sort by:</span>
+          <select class="filter-select" id="orderSort" style="padding:4px 24px 4px 8px;font-size:12px">
+            <option value="date_desc">Newest First</option>
+            <option value="date_asc">Oldest First</option>
+            <option value="id">Order ID</option>
+            <option value="store">Store</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Orders Table -->
+      <div class="ph-card">
+        <div style="overflow-x:auto">
+          <table class="ph-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Store</th>
+                <th>Contact</th>
+                <th>Order Type</th>
+                <th>Items</th>
+                <th>Delivery Date</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th style="width:90px">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+        <div class="ph-pagination">
+          <span class="ph-pagination-info" id="ordersPageInfo"></span>
+          <div class="ph-pager" id="ordersPager"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Order Detail Side Panel -->
+<div id="orderDetailPanel">
+  <div class="detail-panel-header">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+      <span style="font-family:'Outfit',sans-serif;font-weight:800;font-size:1.1rem;color:#fff" id="dp_orderId">—</span>
+      <button class="btn-icon" onclick="closeDetailPanel()" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff" title="Close panel" data-bs-toggle="tooltip"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div id="dp_statusBadge"></div>
+    <div class="d-flex gap-2 mt-3">
+      <select class="form-select form-select-sm" id="dp_statusSelect" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.2);color:#fff;font-size:12px;width:auto" title="Update order status" data-bs-toggle="tooltip">
+        <option value="inprogress">In Progress</option>
+        <option value="allocated">Allocated</option>
+        <option value="ready_to_ship">Ready to Ship</option>
+        <option value="dispatched">Dispatched</option>
+        <option value="delivered">Delivered</option>
+      </select>
+      <button class="btn-ph-accent" style="padding:5px 14px;font-size:12px" onclick="updateOrderStatus()" title="Save the new status" data-bs-toggle="tooltip">Update</button>
+    </div>
+  </div>
+
+  <div class="detail-panel-body">
+    <!-- Status Progress -->
+    <div class="detail-section">
+      <div class="detail-section-title">Order Progress</div>
+      <div class="status-progress" id="dp_progress"></div>
+    </div>
+
+    <!-- Store & Dates -->
+    <div class="detail-section">
+      <div class="detail-section-title">Delivery Information</div>
+      <div class="detail-kv"><span class="detail-kv-key">Store</span><span class="detail-kv-val" id="dp_store"></span></div>
+      <div class="detail-kv"><span class="detail-kv-key">Order Type</span><span class="detail-kv-val" id="dp_type"></span></div>
+      <div class="detail-kv"><span class="detail-kv-key">Pickup Date</span><span class="detail-kv-val" id="dp_pickup"></span></div>
+      <div class="detail-kv"><span class="detail-kv-key">Delivery Date</span><span class="detail-kv-val" id="dp_delivery"></span></div>
+      <div class="detail-kv"><span class="detail-kv-key">Created</span><span class="detail-kv-val" id="dp_created"></span></div>
+    </div>
+
+    <!-- Customer -->
+    <div class="detail-section">
+      <div class="detail-section-title">Contact Details</div>
+      <div class="detail-kv"><span class="detail-kv-key">Name</span><span class="detail-kv-val" id="dp_contact"></span></div>
+      <div class="detail-kv"><span class="detail-kv-key">Phone</span><span class="detail-kv-val" id="dp_phone"></span></div>
+      <div id="dp_remarks_wrap" class="detail-kv" style="display:none"><span class="detail-kv-key">Remarks</span><span class="detail-kv-val fs-12 text-muted" id="dp_remarks"></span></div>
+    </div>
+
+    <!-- Items -->
+    <div class="detail-section">
+      <div class="detail-section-title">Order Items</div>
+      <div id="dp_items"></div>
+    </div>
+  </div>
+
+  <div style="padding:16px 24px;border-top:1px solid var(--ph-border)">
+    <button class="btn-ph-outline w-100 justify-content-center" onclick="exportSingleOrder()" title="Export this order details" data-bs-toggle="tooltip"><i class="bi bi-download me-2"></i>Export Order</button>
+  </div>
+</div>
+
+<!-- Panel overlay -->
+<div class="cart-overlay" id="panelOverlay" onclick="closeDetailPanel()"></div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+let filteredOrders = [...PH.orders];
+let ordersPage = 1;
+const O_PAGE = 8;
+let currentOrderId = null;
+let activeStatusFilter = '';
+
+$(function () {
+  // Populate store filter
+  PH.addresses.forEach(a => $('#filterOrderStore').append(`<option value="${a.storeCode}">${a.storeName}</option>`));
+
+  // Update stat cards
+  updateStatCards();
+
+  // Filters
+  const doFilter = phDebounce(applyOrderFilters, 250);
+  $('#orderSearch,#filterOrderStatus,#filterOrderStore,#filterOrderType,#filterOrderDate,#orderSort').on('input change', doFilter);
+
+  renderOrders();
+});
+
+function updateStatCards() {
+  const counts = {};
+  Object.keys(PH.statusConfig).forEach(k => counts[k] = 0);
+  PH.orders.forEach(o => { if (counts[o.status] !== undefined) counts[o.status]++; });
+  animateCounter($('#cnt_all'), PH.orders.length);
+  animateCounter($('#cnt_inprogress'), counts.inprogress);
+  animateCounter($('#cnt_allocated'), counts.allocated);
+  animateCounter($('#cnt_ready'), counts.ready_to_ship);
+  animateCounter($('#cnt_dispatched'), counts.dispatched);
+  animateCounter($('#cnt_delivered'), counts.delivered);
+}
+
+function filterByStatus(status) {
+  activeStatusFilter = status;
+  $('#filterOrderStatus').val(status);
+  applyOrderFilters();
+}
+
+function applyOrderFilters() {
+  const q = $('#orderSearch').val().toLowerCase();
+  const status = $('#filterOrderStatus').val() || activeStatusFilter;
+  const store = $('#filterOrderStore').val();
+  const type = $('#filterOrderType').val();
+  const date = $('#filterOrderDate').val();
+  const sort = $('#orderSort').val();
+
+  filteredOrders = PH.orders.filter(o => {
+    if (q && !o.id.toLowerCase().includes(q) && !o.contactName.toLowerCase().includes(q) && !o.storeName.toLowerCase().includes(q)) return false;
+    if (status && o.status !== status) return false;
+    if (store && o.store !== store) return false;
+    if (type && o.orderType !== type) return false;
+    if (date && o.createdAt !== date) return false;
+    return true;
+  });
+
+  filteredOrders.sort((a, b) => {
+    if (sort === 'date_asc') return a.createdAt.localeCompare(b.createdAt);
+    if (sort === 'id') return a.id.localeCompare(b.id);
+    if (sort === 'store') return a.storeName.localeCompare(b.storeName);
+    return b.createdAt.localeCompare(a.createdAt);
+  });
+
+  ordersPage = 1;
+  renderOrders();
+}
+
+function clearOrderFilters() {
+  activeStatusFilter = '';
+  $('#orderSearch,#filterOrderStatus,#filterOrderStore,#filterOrderType,#filterOrderDate').val('');
+  applyOrderFilters();
+}
+
+function renderOrders() {
+  const start = (ordersPage - 1) * O_PAGE;
+  const items = filteredOrders.slice(start, start + O_PAGE);
+  const total = filteredOrders.length;
+
+  $('#orderResultCount').text(`Showing ${Math.min(start+1,total)}–${Math.min(start+O_PAGE,total)} of ${total} orders`);
+
+  const $body = $('#ordersTableBody').empty();
+  if (!items.length) {
+    $body.append(`<tr><td colspan="9"><div class="empty-state"><i class="bi bi-receipt"></i><h6>No orders match your filters</h6><p>Try adjusting your search</p></div></td></tr>`);
+  } else {
+    items.forEach((o, i) => {
+      const typeLabel = o.orderType === 'store_order' ? 'Store Order' : 'Pickup Order';
+      $body.append(`
+        <tr class="order-row" style="animation-delay:${i*50}ms" onclick="openDetailPanel('${o.id}')">
+          <td>
+            <span class="fw-700" style="font-family:'Outfit',sans-serif;color:var(--ph-primary)">${o.id}</span>
+          </td>
+          <td>
+            <div class="fw-600 fs-13">${o.storeName}</div>
+            <div class="fs-12 text-muted">${o.store}</div>
+          </td>
+          <td>
+            <div class="fs-13">${o.contactName}</div>
+            <div class="fs-12 text-muted">${o.contactPhone}</div>
+          </td>
+          <td><span class="badge-cat">${typeLabel}</span></td>
+          <td>
+            <div class="d-flex -gap-1 align-items-center gap-1">
+              <span class="fw-700 fs-13" style="color:var(--ph-primary)">${o.items.length}</span>
+              <span class="fs-12 text-muted">item${o.items.length!==1?'s':''}</span>
+            </div>
+          </td>
+          <td><span class="fs-13">${phDate(o.deliveryDate)}</span></td>
+          <td>${phStatusBadge(o.status)}</td>
+          <td><span class="fs-12 text-muted">${phDate(o.createdAt)}</span></td>
+          <td onclick="event.stopPropagation()">
+            <div class="d-flex gap-1">
+              <button class="btn-icon" onclick="openDetailPanel('${o.id}')" title="View order details" data-bs-toggle="tooltip"><i class="bi bi-eye"></i></button>
+              <button class="btn-icon" onclick="exportSingleOrderById('${o.id}')" title="Export this order" data-bs-toggle="tooltip"><i class="bi bi-download"></i></button>
+            </div>
+          </td>
+        </tr>`);
+    });
+  }
+
+  // Pager
+  const totalPages = Math.ceil(total / O_PAGE);
+  $('#ordersPageInfo').text(`Page ${ordersPage} of ${totalPages || 1}`);
+  const $pg = $('#ordersPager').empty();
+  if (totalPages > 1) {
+    $pg.append(`<button class="ph-page-btn" onclick="oGoto(${ordersPage-1})" ${ordersPage===1?'disabled':''}><i class="bi bi-chevron-left"></i></button>`);
+    for (let p = Math.max(1, ordersPage-2); p <= Math.min(totalPages, ordersPage+2); p++) {
+      $pg.append(`<button class="ph-page-btn ${p===ordersPage?'active':''}" onclick="oGoto(${p})">${p}</button>`);
+    }
+    $pg.append(`<button class="ph-page-btn" onclick="oGoto(${ordersPage+1})" ${ordersPage===totalPages?'disabled':''}><i class="bi bi-chevron-right"></i></button>`);
+  }
+
+  $(document).trigger('ph:refresh-tooltips');
+}
+
+function oGoto(p) {
+  const max = Math.ceil(filteredOrders.length / O_PAGE);
+  if (p < 1 || p > max) return;
+  ordersPage = p;
+  renderOrders();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── Detail Panel ───────────────────────────────────────────────
+const STATUS_FLOW = ['inprogress','allocated','ready_to_ship','dispatched','delivered'];
+const STATUS_LABELS = { inprogress:'In Progress', allocated:'Allocated', ready_to_ship:'Ready to Ship', dispatched:'Dispatched', delivered:'Delivered' };
+
+function openDetailPanel(id) {
+  const o = PH.getOrderById(id);
+  if (!o) return;
+  currentOrderId = id;
+
+  $('#dp_orderId').text(o.id);
+  $('#dp_statusBadge').html(phStatusBadge(o.status));
+  $('#dp_statusSelect').val(o.status);
+
+  // Progress timeline
+  const curIdx = STATUS_FLOW.indexOf(o.status);
+  const $prog = $('#dp_progress').empty();
+  STATUS_FLOW.forEach((s, i) => {
+    const done = i < curIdx;
+    const active = i === curIdx;
+    const icon = done ? 'bi-check' : active ? PH.statusConfig[s].icon : 'bi-circle';
+    $prog.append(`
+      <div class="sp-step ${done?'done':''} ${active?'active':''}">
+        <div class="sp-icon"><i class="bi ${icon}"></i></div>
+        <div>
+          <div class="sp-label">${STATUS_LABELS[s]}</div>
+          <div class="sp-time">${done ? 'Completed' : active ? 'Current stage' : 'Pending'}</div>
+        </div>
+      </div>`);
+  });
+
+  $('#dp_store').text(o.storeName);
+  $('#dp_type').html(`<span class="badge-cat">${o.orderType === 'store_order' ? 'Store Order' : 'Pickup Order'}</span>`);
+  $('#dp_pickup').text(phDate(o.pickupDate));
+  $('#dp_delivery').text(phDate(o.deliveryDate));
+  $('#dp_created').text(phDate(o.createdAt));
+  $('#dp_contact').text(o.contactName);
+  $('#dp_phone').text(o.contactPhone);
+
+  if (o.remarks) {
+    $('#dp_remarks').text(o.remarks);
+    $('#dp_remarks_wrap').show();
+  } else {
+    $('#dp_remarks_wrap').hide();
+  }
+
+  const $items = $('#dp_items').empty();
+  o.items.forEach(it => {
+    const item = PH.getItemById(it.id);
+    const imgUrl = item ? item.images[0] : 'https://placehold.co/46x46/E2E8F0/94A3B8?text=?';
+    $items.append(`
+      <div class="order-item-row">
+        <img class="order-item-img" src="${imgUrl}" alt="" onerror="this.src='https://placehold.co/46x46/E2E8F0/94A3B8?text=?'">
+        <div class="flex-1 min-w-0">
+          <div class="fs-13 fw-600 text-truncate">${it.name}</div>
+          <div class="fs-12 text-muted">${it.sku}</div>
+        </div>
+        <span class="fw-700 fs-14" style="color:var(--ph-primary);white-space:nowrap">${it.qty.toLocaleString()} pcs</span>
+      </div>`);
+  });
+
+  $('#orderDetailPanel').addClass('open');
+  $('#panelOverlay').addClass('show');
+  $(document).trigger('ph:refresh-tooltips');
+}
+
+function closeDetailPanel() {
+  $('#orderDetailPanel').removeClass('open');
+  $('#panelOverlay').removeClass('show');
+  currentOrderId = null;
+}
+
+function updateOrderStatus() {
+  if (!currentOrderId) return;
+  const newStatus = $('#dp_statusSelect').val();
+  const o = PH.getOrderById(currentOrderId);
+  const oldStatus = o.status;
+  o.status = newStatus;
+
+  $('#dp_statusBadge').html(phStatusBadge(newStatus));
+  openDetailPanel(currentOrderId); // re-render progress
+  renderOrders();
+  updateStatCards();
+  phToast(`Order ${o.id} status updated to "${PH.statusConfig[newStatus].label}"`, 'success');
+}
+
+// ── Export ─────────────────────────────────────────────────────
+function exportOrders() {
+  const rows = filteredOrders.map(o => ({
+    'Order ID': o.id, 'Store Code': o.store, 'Store Name': o.storeName,
+    'Contact Name': o.contactName, 'Contact Phone': o.contactPhone,
+    'Order Type': o.orderType, 'Status': o.status,
+    'Pickup Date': o.pickupDate, 'Delivery Date': o.deliveryDate,
+    'Items Count': o.items.length, 'Created At': o.createdAt, 'Remarks': o.remarks
+  }));
+  exportCSV(rows, `partnerHub_orders_${new Date().toISOString().slice(0,10)}.csv`);
+}
+
+function exportSingleOrder() { if (currentOrderId) exportSingleOrderById(currentOrderId); }
+
+function exportSingleOrderById(id) {
+  const o = PH.getOrderById(id);
+  const rows = o.items.map(it => ({
+    'Order ID': o.id, 'Store': o.storeName, 'Contact': o.contactName,
+    'Phone': o.contactPhone, 'Status': o.status, 'Order Type': o.orderType,
+    'Pickup Date': o.pickupDate, 'Delivery Date': o.deliveryDate,
+    'Item SKU': it.sku, 'Item Name': it.name, 'Quantity': it.qty
+  }));
+  exportCSV(rows, `${o.id}_${new Date().toISOString().slice(0,10)}.csv`);
+}
+</script>
+</body>
+</html>

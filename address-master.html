@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Address Master — partnerHub</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="pageLoader"><div class="text-center"><div class="loader-logo">partner<span>Hub</span></div><div class="loader-bar"><div class="loader-bar-fill"></div></div></div></div>
+
+<div id="appWrapper">
+  <nav id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon"><i class="bi bi-boxes"></i></div><span class="brand-text">partner<span>Hub</span></span></div>
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="index.html" class="ph-nav-link"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+      <div class="nav-section-label">Catalogue</div>
+      <a href="item-master.html" class="ph-nav-link"><i class="bi bi-tag"></i><span>Item Master</span></a>
+      <a href="stock-view.html" class="ph-nav-link"><i class="bi bi-grid-3x3-gap"></i><span>Stock View</span></a>
+      <div class="nav-section-label">Operations</div>
+      <a href="orders.html" class="ph-nav-link"><i class="bi bi-receipt"></i><span>Orders</span></a>
+      <a href="address-master.html" class="ph-nav-link active"><i class="bi bi-geo-alt"></i><span>Address Master</span></a>
+    </div>
+    <div class="sidebar-footer"><div class="avatar-sm">WM</div><div class="avatar-info"><div class="avatar-name">Warehouse Mgr</div><div class="avatar-role">Admin</div></div></div>
+  </nav>
+
+  <div id="mainContent">
+    <header id="topBar">
+      <button id="sidebarToggle"><i class="bi bi-list"></i></button>
+      <span class="topbar-page-title">Address Master</span>
+      <div class="global-search-wrap"><i class="bi bi-search"></i><input type="text" id="globalSearch" placeholder="Search…"><span class="search-shortcut">⌘K</span></div>
+      <div class="topbar-actions">
+        <button class="topbar-btn" title="Notifications" data-bs-toggle="tooltip"><i class="bi bi-bell"></i></button>
+        <button class="topbar-btn" title="Settings" data-bs-toggle="tooltip"><i class="bi bi-gear"></i></button>
+      </div>
+    </header>
+
+    <main class="ph-page-content">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Address Master</h1>
+          <p class="page-subtitle">Manage all Dubai store locations and contact information</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn-ph-outline" onclick="exportAddresses()" title="Export store list to CSV" data-bs-toggle="tooltip"><i class="bi bi-download"></i> Export</button>
+          <button class="btn-ph-primary" onclick="openAddressModal()" title="Add a new store location" data-bs-toggle="tooltip"><i class="bi bi-plus-lg"></i> Add Store</button>
+        </div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+          <div class="stat-card" style="--stat-color:#0EA5E9">
+            <div class="stat-icon"><i class="bi bi-shop"></i></div>
+            <div><div class="stat-value" id="countStores">0</div><div class="stat-label">Total Stores</div></div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card" style="--stat-color:#10B981">
+            <div class="stat-icon"><i class="bi bi-geo-alt"></i></div>
+            <div><div class="stat-value" id="countRegions">0</div><div class="stat-label">Regions</div></div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card" style="--stat-color:#6366F1">
+            <div class="stat-icon"><i class="bi bi-people"></i></div>
+            <div><div class="stat-value" id="countManagers">0</div><div class="stat-label">Stock Managers</div></div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card" style="--stat-color:#F59E0B">
+            <div class="stat-icon"><i class="bi bi-globe-asia-australia"></i></div>
+            <div><div class="stat-value">1</div><div class="stat-label">Countries</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-search-wrap" style="flex:2">
+          <i class="bi bi-search"></i>
+          <input type="text" class="filter-input" id="addrSearch" placeholder="Search by store name, code, manager…" title="Search store locations" data-bs-toggle="tooltip">
+        </div>
+        <select class="filter-select" id="filterRegion" title="Filter by region" data-bs-toggle="tooltip">
+          <option value="">All Regions</option>
+        </select>
+        <button class="btn-icon" title="Clear filters" data-bs-toggle="tooltip" onclick="clearAddrFilters()"><i class="bi bi-x-lg"></i></button>
+        <div class="ms-auto d-flex gap-2">
+          <button class="btn-icon" id="btnAddrGrid" title="Card view" data-bs-toggle="tooltip"><i class="bi bi-grid-3x3-gap"></i></button>
+          <button class="btn-icon active" id="btnAddrTable" title="Table view" data-bs-toggle="tooltip"><i class="bi bi-table"></i></button>
+        </div>
+      </div>
+
+      <!-- Table View -->
+      <div id="addrTableView">
+        <div class="ph-card">
+          <div style="overflow-x:auto">
+            <table class="ph-table">
+              <thead>
+                <tr>
+                  <th>Store</th><th>Code</th><th>Stock Manager</th><th>Email</th><th>Region</th><th>Phone</th><th style="width:100px">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="addrTableBody"></tbody>
+            </table>
+          </div>
+          <div class="ph-pagination">
+            <span class="ph-pagination-info" id="addrPageInfo"></span>
+            <div class="ph-pager" id="addrPager"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Grid View -->
+      <div id="addrGridView" class="d-none">
+        <div class="row g-3" id="addrGridBody"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Address Modal -->
+<div class="modal fade" id="addressModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="addrModalTitle">Add Store Location</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-section-title">Contact Information</div>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label">Stock Manager Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="a_managerName" placeholder="Full name" title="Name of the store's stock manager" data-bs-toggle="tooltip">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Manager Email <span class="text-danger">*</span></label>
+            <input type="email" class="form-control" id="a_email" placeholder="manager@example.com" title="Primary contact email" data-bs-toggle="tooltip">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Watcher Email</label>
+            <input type="email" class="form-control" id="a_watcherEmail" placeholder="watcher@example.com" title="Secondary email for order notifications" data-bs-toggle="tooltip">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" class="form-control" id="a_phone" placeholder="+971 4 XXX XXXX" title="Store contact phone number" data-bs-toggle="tooltip">
+          </div>
+        </div>
+        <div class="form-section-title">Store Details</div>
+        <div class="row g-3 mb-4">
+          <div class="col-md-8">
+            <label class="form-label">Store Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="a_storeName" placeholder="e.g. Dubai Mall Flagship" title="Official store name" data-bs-toggle="tooltip">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Store Code <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="a_storeCode" placeholder="e.g. DXB-001" title="Unique store identifier code" data-bs-toggle="tooltip">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Store Address <span class="text-danger">*</span></label>
+            <textarea class="form-control" id="a_address" rows="2" placeholder="Full store address…" title="Complete physical address of the store" data-bs-toggle="tooltip"></textarea>
+          </div>
+        </div>
+        <div class="form-section-title">Location</div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">City</label>
+            <input type="text" class="form-control" id="a_city" placeholder="e.g. Dubai" value="Dubai" title="City where the store is located" data-bs-toggle="tooltip">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Country</label>
+            <select class="form-select" id="a_country" title="Country of the store" data-bs-toggle="tooltip">
+              <option value="">— Select —</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Region / Area</label>
+            <select class="form-select" id="a_region" title="Region or area within the city" data-bs-toggle="tooltip">
+              <option value="">— Select —</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ph-outline" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn-ph-primary" onclick="saveAddress()"><i class="bi bi-check-lg me-1"></i><span id="addrSaveBtnTxt">Save Store</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal (view) -->
+<div class="modal fade" id="addrDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header" style="background:var(--ph-primary)">
+        <h5 class="modal-title text-white"><i class="bi bi-shop me-2"></i><span id="ddStoreName"></span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="addrDetailBody"></div>
+      <div class="modal-footer">
+        <button class="btn-ph-outline" data-bs-dismiss="modal">Close</button>
+        <button class="btn-ph-primary" id="btnEditFromDetail"><i class="bi bi-pencil me-1"></i>Edit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+let filteredAddrs = [...PH.addresses];
+let addrPage = 1;
+const ADDR_PAGE = 10;
+let addrViewMode = 'table';
+let editingAddrId = null;
+
+$(function () {
+  // Populate dropdowns
+  PH.regions.forEach(r => {
+    $('#filterRegion').append(`<option value="${r}">${r}</option>`);
+    $('#a_region').append(`<option value="${r}">${r}</option>`);
+  });
+  PH.countries.forEach(c => $('#a_country').append(`<option value="${c}">${c}</option>`));
+  $('#a_country').val('United Arab Emirates');
+
+  // Stats
+  animateCounter($('#countStores'), PH.addresses.length);
+  animateCounter($('#countRegions'), new Set(PH.addresses.map(a => a.region)).size);
+  animateCounter($('#countManagers'), PH.addresses.length);
+
+  // View toggle
+  $('#btnAddrGrid').on('click', function () {
+    addrViewMode = 'grid';
+    $(this).addClass('active'); $('#btnAddrTable').removeClass('active');
+    $('#addrTableView').addClass('d-none'); $('#addrGridView').removeClass('d-none');
+    renderAddresses();
+  });
+  $('#btnAddrTable').on('click', function () {
+    addrViewMode = 'table';
+    $(this).addClass('active'); $('#btnAddrGrid').removeClass('active');
+    $('#addrGridView').addClass('d-none'); $('#addrTableView').removeClass('d-none');
+    renderAddresses();
+  });
+
+  const doFilter = phDebounce(applyAddrFilters, 250);
+  $('#addrSearch,#filterRegion').on('input change', doFilter);
+
+  renderAddresses();
+});
+
+function applyAddrFilters() {
+  const q = $('#addrSearch').val().toLowerCase();
+  const region = $('#filterRegion').val();
+  filteredAddrs = PH.addresses.filter(a => {
+    if (q && !a.storeName.toLowerCase().includes(q) && !a.storeCode.toLowerCase().includes(q) && !a.managerName.toLowerCase().includes(q)) return false;
+    if (region && a.region !== region) return false;
+    return true;
+  });
+  addrPage = 1;
+  renderAddresses();
+}
+
+function clearAddrFilters() {
+  $('#addrSearch,#filterRegion').val('');
+  applyAddrFilters();
+}
+
+function renderAddresses() {
+  if (addrViewMode === 'table') renderAddrTable();
+  else renderAddrGrid();
+  $(document).trigger('ph:refresh-tooltips');
+}
+
+function renderAddrTable() {
+  const start = (addrPage - 1) * ADDR_PAGE;
+  const items = filteredAddrs.slice(start, start + ADDR_PAGE);
+  const $body = $('#addrTableBody').empty();
+
+  if (!items.length) {
+    $body.append(`<tr><td colspan="7"><div class="empty-state"><i class="bi bi-geo-alt"></i><h6>No stores found</h6></div></td></tr>`);
+    return;
+  }
+
+  items.forEach((a, i) => {
+    $body.append(`
+      <tr style="animation-delay:${i*50}ms">
+        <td>
+          <div class="fw-600 cursor-pointer" style="color:var(--ph-primary)" onclick="showAddrDetail('${a.id}')" title="Click to view full details" data-bs-toggle="tooltip">${a.storeName}</div>
+          <div class="fs-12 text-muted">${a.city}, ${a.country}</div>
+        </td>
+        <td><code style="font-size:12px;background:var(--ph-surface);padding:2px 7px;border-radius:5px;color:var(--ph-primary)">${a.storeCode}</code></td>
+        <td>
+          <div class="fs-13 fw-500">${a.managerName}</div>
+          <div class="fs-12 text-muted">${a.email}</div>
+        </td>
+        <td><span class="fs-12 text-muted">${a.watcherEmail || '—'}</span></td>
+        <td><span class="badge-cat">${a.region}</span></td>
+        <td><span class="fs-13">${a.phone}</span></td>
+        <td>
+          <div class="d-flex gap-1">
+            <button class="btn-icon" onclick="showAddrDetail('${a.id}')" title="View details" data-bs-toggle="tooltip"><i class="bi bi-eye"></i></button>
+            <button class="btn-icon" onclick="openAddressModal('${a.id}')" title="Edit store" data-bs-toggle="tooltip"><i class="bi bi-pencil"></i></button>
+            <button class="btn-icon" onclick="deleteAddress('${a.id}')" title="Delete store" data-bs-toggle="tooltip" style="color:var(--ph-danger)"><i class="bi bi-trash3"></i></button>
+          </div>
+        </td>
+      </tr>`);
+  });
+
+  // Pager
+  const total = filteredAddrs.length;
+  const totalPages = Math.ceil(total / ADDR_PAGE);
+  $('#addrPageInfo').text(`${Math.min(start+1,total)}–${Math.min(start+ADDR_PAGE,total)} of ${total} stores`);
+  const $pg = $('#addrPager').empty();
+  if (totalPages > 1) {
+    $pg.append(`<button class="ph-page-btn" onclick="addrGoto(${addrPage-1})" ${addrPage===1?'disabled':''}><i class="bi bi-chevron-left"></i></button>`);
+    for (let p = 1; p <= totalPages; p++) $pg.append(`<button class="ph-page-btn ${p===addrPage?'active':''}" onclick="addrGoto(${p})">${p}</button>`);
+    $pg.append(`<button class="ph-page-btn" onclick="addrGoto(${addrPage+1})" ${addrPage===totalPages?'disabled':''}><i class="bi bi-chevron-right"></i></button>`);
+  }
+}
+
+function renderAddrGrid() {
+  const $grid = $('#addrGridBody').empty();
+  if (!filteredAddrs.length) {
+    $grid.html(`<div class="col-12"><div class="empty-state"><i class="bi bi-geo-alt"></i><h6>No stores found</h6></div></div>`);
+    return;
+  }
+  filteredAddrs.forEach((a, i) => {
+    $grid.append(`
+      <div class="col-xl-3 col-md-4 col-sm-6" style="animation:cardPop .4s ${i*60}ms both">
+        <div class="ph-card h-100 cursor-pointer" onclick="showAddrDetail('${a.id}')">
+          <div style="background:linear-gradient(135deg,var(--ph-primary),var(--ph-primary-lite));padding:20px;border-radius:12px 12px 0 0;position:relative">
+            <div style="width:44px;height:44px;background:rgba(255,255,255,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:10px">
+              <i class="bi bi-shop text-white" style="font-size:1.3rem"></i>
+            </div>
+            <div style="font-family:'Outfit',sans-serif;font-weight:700;font-size:1rem;color:#fff">${a.storeName}</div>
+            <code style="font-size:11px;background:rgba(255,255,255,.15);color:rgba(255,255,255,.85);padding:2px 8px;border-radius:4px">${a.storeCode}</code>
+          </div>
+          <div class="ph-card-body">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <i class="bi bi-person-circle text-muted"></i>
+              <span class="fs-13 fw-600">${a.managerName}</span>
+            </div>
+            <div class="d-flex align-items-start gap-2 mb-2">
+              <i class="bi bi-geo-alt text-muted mt-1 flex-shrink-0"></i>
+              <span class="fs-12 text-muted text-truncate-2">${a.address}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <i class="bi bi-telephone text-muted"></i>
+              <span class="fs-13">${a.phone}</span>
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn-ph-outline flex-1 justify-content-center" style="padding:6px;font-size:12px" onclick="event.stopPropagation();openAddressModal('${a.id}')" title="Edit store" data-bs-toggle="tooltip"><i class="bi bi-pencil"></i></button>
+              <button class="btn-icon" onclick="event.stopPropagation();deleteAddress('${a.id}')" title="Delete store" data-bs-toggle="tooltip" style="color:var(--ph-danger)"><i class="bi bi-trash3"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>`);
+  });
+}
+
+function addrGoto(p) {
+  const max = Math.ceil(filteredAddrs.length / ADDR_PAGE);
+  if (p < 1 || p > max) return;
+  addrPage = p;
+  renderAddrTable();
+}
+
+// ── Modal ──────────────────────────────────────────────────────
+function openAddressModal(id) {
+  editingAddrId = id || null;
+  $('#addrModalTitle').text(id ? 'Edit Store Location' : 'Add Store Location');
+  $('#addrSaveBtnTxt').text(id ? 'Update Store' : 'Save Store');
+
+  if (id) {
+    const a = PH.getAddressById(id);
+    $('#a_managerName').val(a.managerName);
+    $('#a_email').val(a.email);
+    $('#a_watcherEmail').val(a.watcherEmail);
+    $('#a_phone').val(a.phone);
+    $('#a_storeName').val(a.storeName);
+    $('#a_storeCode').val(a.storeCode);
+    $('#a_address').val(a.address);
+    $('#a_city').val(a.city);
+    $('#a_country').val(a.country);
+    $('#a_region').val(a.region);
+  } else {
+    $('#addressModal .form-control, #addressModal .form-select').val('');
+    $('#a_country').val('United Arab Emirates');
+    $('#a_city').val('Dubai');
+  }
+
+  // Close detail modal if open
+  const dm = bootstrap.Modal.getInstance($('#addrDetailModal')[0]);
+  if (dm) dm.hide();
+
+  new bootstrap.Modal($('#addressModal')[0]).show();
+}
+
+function saveAddress() {
+  const name = $('#a_storeName').val().trim();
+  const code = $('#a_storeCode').val().trim();
+  const mgr = $('#a_managerName').val().trim();
+  if (!name || !code || !mgr) { phToast('Store Name, Code and Manager are required', 'error'); return; }
+
+  const data = {
+    managerName: mgr, email: $('#a_email').val().trim(),
+    watcherEmail: $('#a_watcherEmail').val().trim(), storeName: name,
+    storeCode: code, address: $('#a_address').val().trim(),
+    city: $('#a_city').val().trim(), country: $('#a_country').val(),
+    region: $('#a_region').val(), phone: $('#a_phone').val().trim()
+  };
+
+  if (editingAddrId) {
+    const idx = PH.addresses.findIndex(a => a.id === editingAddrId);
+    PH.addresses[idx] = { ...PH.addresses[idx], ...data };
+    phToast(`✓ "${name}" updated successfully`, 'success');
+  } else {
+    const newId = 'ADR-' + String(PH.addresses.length + 1).padStart(3, '0');
+    PH.addresses.push({ id: newId, ...data });
+    phToast(`✓ "${name}" added to address master`, 'success');
+  }
+
+  bootstrap.Modal.getInstance($('#addressModal')[0]).hide();
+  filteredAddrs = [...PH.addresses];
+  renderAddresses();
+  animateCounter($('#countStores'), PH.addresses.length);
+}
+
+// ── Detail View ────────────────────────────────────────────────
+function showAddrDetail(id) {
+  const a = PH.getAddressById(id);
+  $('#ddStoreName').text(a.storeName);
+  $('#addrDetailBody').html(`
+    <div class="row g-3 p-1">
+      <div class="col-6">
+        <div class="fs-12 text-muted fw-700 text-uppercase mb-1">Store Code</div>
+        <code style="font-size:13px;color:var(--ph-primary)">${a.storeCode}</code>
+      </div>
+      <div class="col-6">
+        <div class="fs-12 text-muted fw-700 text-uppercase mb-1">Region</div>
+        <span class="badge-cat">${a.region}</span>
+      </div>
+      <div class="col-12">
+        <div class="fs-12 text-muted fw-700 text-uppercase mb-1">Address</div>
+        <div class="fs-13">${a.address}</div>
+      </div>
+      <div class="col-6">
+        <div class="fs-12 text-muted fw-700 text-uppercase mb-1">City</div>
+        <div class="fs-13">${a.city}</div>
+      </div>
+      <div class="col-6">
+        <div class="fs-12 text-muted fw-700 text-uppercase mb-1">Country</div>
+        <div class="fs-13">${a.country}</div>
+      </div>
+      <div class="col-12"><hr class="my-1"></div>
+      <div class="col-6">
+        <div class="fs-12 text-muted fw-700 text-uppercase mb-1">Stock Manager</div>
+        <div class="fs-13 fw-600">${a.managerName}</div>
+      </div>
+      <div class="col-6">
+        <div class="fs-12 text-muted fw-700 text-uppercase mb-1">Phone</div>
+        <div class="fs-13">${a.phone}</div>
+      </div>
+      <div class="col-6">
+        <div class="fs-12 text-muted fw-700 text-uppercase mb-1">Manager Email</div>
+        <div class="fs-13"><a href="mailto:${a.email}" style="color:var(--ph-accent)">${a.email}</a></div>
+      </div>
+      <div class="col-6">
+        <div class="fs-12 text-muted fw-700 text-uppercase mb-1">Watcher Email</div>
+        <div class="fs-13">${a.watcherEmail ? `<a href="mailto:${a.watcherEmail}" style="color:var(--ph-accent)">${a.watcherEmail}</a>` : '—'}</div>
+      </div>
+    </div>`);
+  $('#btnEditFromDetail').off('click').on('click', function () {
+    bootstrap.Modal.getInstance($('#addrDetailModal')[0]).hide();
+    setTimeout(() => openAddressModal(id), 300);
+  });
+  new bootstrap.Modal($('#addrDetailModal')[0]).show();
+}
+
+// ── Delete ─────────────────────────────────────────────────────
+async function deleteAddress(id) {
+  const a = PH.getAddressById(id);
+  const confirmed = await phConfirm(`Delete "${a.storeName}"? Orders linked to this store will remain.`, 'Delete Store');
+  if (!confirmed) return;
+  PH.addresses.splice(PH.addresses.findIndex(x => x.id === id), 1);
+  filteredAddrs = [...PH.addresses];
+  phToast(`"${a.storeName}" removed`, 'info');
+  renderAddresses();
+  animateCounter($('#countStores'), PH.addresses.length);
+}
+
+function exportAddresses() {
+  const rows = PH.addresses.map(a => ({
+    'Store Code': a.storeCode, 'Store Name': a.storeName, 'Address': a.address,
+    'City': a.city, 'Region': a.region, 'Country': a.country,
+    'Manager': a.managerName, 'Email': a.email, 'Phone': a.phone
+  }));
+  exportCSV(rows, 'partnerHub_stores_' + new Date().toISOString().slice(0,10) + '.csv');
+}
+</script>
+</body>
+</html>
